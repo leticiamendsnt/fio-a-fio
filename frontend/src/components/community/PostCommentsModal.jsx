@@ -128,20 +128,20 @@ export const PostCommentsModal = ({
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-rose-100/80 bg-rose-50/60">
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar src={post.author.avatar} alt={post.author.name} size="md" />
-            <div>
-              <div className="flex items-center gap-2">
+            <Avatar src={post.author?.avatar || post.authorSnapshot?.avatar} alt={post.author?.name || post.authorSnapshot?.name} size="sm" className="border border-rose-200" />
+            <div className="flex flex-col justify-center">
+              <div className="flex items-center gap-2 leading-tight">
                 <h3 className="break-words font-extrabold text-sm text-zinc-900">
-                  {post.author.name}
+                  {post.author?.name || post.authorSnapshot?.name || 'Usuária Fio a Fio'}
                 </h3>
-                {post.author.verified && (
+                {(post.author?.verified || post.authorSnapshot?.verified) && (
                   <span className="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">
                     Professora
                   </span>
                 )}
               </div>
-              <p className="break-all text-xs text-zinc-500">
-                {post.timeAgo} • @{post.author.username}
+              <p className="break-all text-xs text-zinc-500 leading-tight mt-0.5">
+                {post.timeAgo || 'Recentemente'} • @{post.author?.username || post.authorSnapshot?.username || 'fioafio'}
               </p>
             </div>
           </div>
@@ -167,11 +167,11 @@ export const PostCommentsModal = ({
             </p>
 
             {post.image && (
-              <div className="rounded-xl overflow-hidden border border-rose-100/80 max-h-56 mt-2">
+              <div className="rounded-xl overflow-hidden border border-rose-100/80 max-h-72 mt-2 flex items-center justify-center bg-rose-50/20">
                 <img
                   src={post.image}
                   alt={post.title}
-                  className="w-full object-cover max-h-56"
+                  className="w-full h-auto max-h-72 object-cover object-center mx-auto"
                 />
               </div>
             )}

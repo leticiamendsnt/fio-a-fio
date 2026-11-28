@@ -25,7 +25,7 @@ export const Avatar = ({ src, alt = 'Avatar', size = 'md', hasStory = false, isU
         <img
           src={src}
           alt={alt}
-          className="w-full h-full rounded-full object-cover aspect-square"
+          className="w-full h-full rounded-full object-cover object-center block aspect-square"
         />
       ) : (
         <div className="w-full h-full rounded-full bg-rose-200 text-rose-800 font-bold flex items-center justify-center aspect-square">

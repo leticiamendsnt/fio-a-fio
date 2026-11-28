@@ -24,12 +24,12 @@ export const StoryBar = () => {
   };
 
   return (
-    <div className="relative group bg-white rounded-2xl p-4 border border-[#E8CCD4] shadow-craft mb-6 max-w-full">
+    <div className="relative group/carousel bg-white rounded-2xl p-4 border border-[#E8CCD4] shadow-craft mb-6 max-w-full">
       {/* Botão anterior do carrossel */}
       <button
         onClick={() => scroll("left")}
         aria-label="Rolar stories para a esquerda"
-        className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-white/95 text-[#B94F70] rounded-full items-center justify-center border border-[#E8CCD4] shadow-md hover:scale-110 hover:bg-[#F6DDE5] transition-all opacity-0 group-hover:opacity-100"
+        className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-white/95 text-[#B94F70] rounded-full items-center justify-center border border-[#E8CCD4] shadow-md hover:scale-110 hover:bg-[#F6DDE5] transition-all opacity-0 group-hover/carousel:opacity-100"
       >
         <ChevronLeft size={16} />
       </button>
@@ -85,7 +85,7 @@ export const StoryBar = () => {
       <button
         onClick={() => scroll("right")}
         aria-label="Rolar stories para a direita"
-        className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-white/95 text-[#B94F70] rounded-full items-center justify-center border border-[#E8CCD4] shadow-md hover:scale-110 hover:bg-[#F6DDE5] transition-all opacity-0 group-hover:opacity-100"
+        className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-white/95 text-[#B94F70] rounded-full items-center justify-center border border-[#E8CCD4] shadow-md hover:scale-110 hover:bg-[#F6DDE5] transition-all opacity-0 group-hover/carousel:opacity-100"
       >
         <ChevronRight size={16} />
       </button>

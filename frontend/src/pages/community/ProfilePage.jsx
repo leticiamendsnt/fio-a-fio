@@ -3,7 +3,6 @@ import { useSearchParams, useNavigate, Link, Navigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRole } from "../../context/RoleContext";
 import { useChat } from "../../context/ApiChatContext";
-import { RoleSwitcher } from "../../components/layout/RoleSwitcher";
 import { Card, CardBody } from "../../components/ui/Card";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
@@ -32,10 +31,11 @@ import {
   Star,
   Clock,
   PlayCircle,
+  LogOut,
 } from "lucide-react";
 
 export const ProfilePage = () => {
-  const { currentUser, currentRole } = useRole();
+  const { currentUser, currentRole, logout } = useRole();
   const { getOrCreateConversationWithUser } = useChat();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -126,12 +126,15 @@ export const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState("posts"); // 'posts' | 'videoaulas' | 'saved'
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
-  // Filter posts by user
-  const userPosts = posts.filter(
-    (p) =>
-      p.author.username === profileUser.username ||
-      (isOwnProfile && currentUser.role === "creator"),
-  );
+  // Filter posts by user: exibe estritamente as postagens do usuário do perfil
+  const userPosts = posts.filter((p) => {
+    const authorId = p.authorId || p.author?.id;
+    const authorUsername = p.author?.username;
+    return (
+      (authorId && authorId === profileUser.id) ||
+      (authorUsername && authorUsername === profileUser.username)
+    );
+  });
 
   // Filter video lessons by creator
   const userVideoLessons = videoLessons.filter(
@@ -190,14 +193,8 @@ export const ProfilePage = () => {
               )}
             </div>
 
-            {/* Action Buttons Row with Integrated RoleSwitcher */}
+            {/* Action Buttons Row */}
             <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
-              {isOwnProfile && (
-                <div className="mr-1">
-                  <RoleSwitcher />
-                </div>
-              )}
-
               {isOwnProfile ? (
                 <>
                   <Link to="/perfil/editar">
@@ -210,6 +207,7 @@ export const ProfilePage = () => {
                       <span>Editar Perfil</span>
                     </Button>
                   </Link>
+
                   {profileUser.role === "creator" && (
                     <Link to="/criador/videoaulas/cadastrar">
                       <Button
@@ -222,6 +220,21 @@ export const ProfilePage = () => {
                       </Button>
                     </Link>
                   )}
+
+                  {/* Botão Sair visível no mobile e desktop */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      logout();
+                      navigate("/login");
+                    }}
+                    className="rounded-full text-xs font-extrabold border-rose-200 text-rose-700 bg-white hover:bg-rose-50 hover:border-rose-300 shadow-2xs transition-all flex items-center gap-1.5"
+                    title="Sair da conta"
+                  >
+                    <LogOut size={14} />
+                    <span>Sair</span>
+                  </Button>
                 </>
               ) : (
                 <>

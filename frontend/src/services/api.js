@@ -160,8 +160,10 @@ export const getStories = async () => {
   });
 };
 
-export const getConversations = async () => {
-  const [conversations, messages, users] = await Promise.all([get('conversations'), get('messages'), getUsers()]);
+export const getConversations = async (userId) => {
+  const currentUid = userId || (typeof window !== 'undefined' ? localStorage.getItem('fioafio_userId') : null);
+  const convQuery = currentUid ? `?userId=${currentUid}` : '';
+  const [conversations, messages, users] = await Promise.all([get(`conversations${convQuery}`), get('messages'), getUsers()]);
   const userById = new Map(users.map(user => [user.id, user]));
 
   return conversations.map(conversation => {

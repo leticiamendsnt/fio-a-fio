@@ -5,7 +5,7 @@ import { broadcastWebSocketMessage } from '../services/websocketService.js';
 
 export const getConversations = async (req, res, next) => {
   try {
-    const { userId } = req.query;
+    const userId = req.query.userId || req.headers['x-user-id'] || req.user?.id;
     const filter = userId ? { participantIds: userId } : {};
     const conversations = await Conversation.find(filter).sort({ updatedAt: -1 }).exec();
     res.status(200).json(conversations.map(c => c.toJSON()));
@@ -17,6 +17,16 @@ export const getConversations = async (req, res, next) => {
 export const createConversation = async (req, res, next) => {
   try {
     const data = { ...req.body };
+    // Se já existir conversa entre os mesmos participantes, reutiliza a existente
+    if (Array.isArray(data.participantIds) && data.participantIds.length >= 2) {
+      const existing = await Conversation.findOne({
+        participantIds: { $all: data.participantIds }
+      }).exec();
+      if (existing) {
+        return res.status(200).json(existing.toJSON());
+      }
+    }
+
     if (!data.id) {
       data.id = generateId('conv');
     }

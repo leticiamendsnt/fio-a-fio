@@ -168,10 +168,10 @@ export const ChatProvider = ({ children }) => {
   };
 
   const getOrCreateConversationWithUser = async (currentUserId, targetUser) => {
-    const existing = conversations.find(item =>
-      item.participants?.some(user => user && user.id === currentUserId) &&
-      item.participants?.some(user => user && user.id === targetUser.id)
-    );
+    const existing = conversations.find(item => {
+      const pIds = item.participantIds || item.participants?.map(u => u?.id) || [];
+      return pIds.includes(currentUserId) && pIds.includes(targetUser?.id);
+    });
     if (existing) {
       setActiveConversationId(existing.id);
       return existing.id;

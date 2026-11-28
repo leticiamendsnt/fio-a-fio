@@ -80,30 +80,31 @@ export const PostCard = ({ post }) => {
     likesCount,
   };
 
-  const authorProfileLink = `/perfil?user=${post.author?.username || post.author?.id || ''}`;
+  const author = post.author || post.authorSnapshot || {};
+  const authorProfileLink = `/perfil?user=${author.username || author.id || post.authorId || ''}`;
 
   return (
     <>
       <Card className="mb-6 border-[#E8CCD4] hover:border-[#D98CA1] transition-all duration-300 shadow-craft bg-white">
-        <CardHeader className="flex flex-wrap items-center justify-between gap-3 pb-2">
-          <Link to={authorProfileLink} className="flex items-center gap-3 group hover:opacity-85 transition-opacity">
-            <Avatar src={post.author?.avatar} alt={post.author?.name} size="md" className="border-2 border-[#D98CA1] group-hover:scale-105 transition-transform" />
-            <div>
-              <div className="flex items-center gap-1.5">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6 sm:py-3.5 border-b border-[#E8CCD4]">
+          <Link to={authorProfileLink} className="flex items-center gap-3 group hover:opacity-85 transition-opacity self-center">
+            <Avatar src={author.avatar} alt={author.name} size="sm" className="border border-[#D98CA1] group-hover:scale-105 transition-transform" />
+            <div className="flex flex-col justify-center">
+              <div className="flex items-center gap-1.5 leading-tight">
                 <span className="font-extrabold text-sm text-[#251D20] group-hover:text-[#B94F70] transition-colors">
-                  {post.author?.name}
+                  {author.name || 'Usuária Fio a Fio'}
                 </span>
-                {post.author?.verified && (
+                {author.verified && (
                   <span className="text-[10px] bg-[#F6DDE5] text-[#B94F70] px-2 py-0.5 rounded-full font-extrabold border border-[#D98CA1]">
                     Professora 🧶
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-medium text-[#715B62]">{post.timeAgo} • @{post.author?.username}</p>
+              <p className="text-[11px] font-medium text-[#715B62] leading-tight mt-0.5">{post.timeAgo || 'Recentemente'} • @{author.username || 'fioafio'}</p>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-center">
             {post.category && (
               <span className="max-w-full break-words text-center text-[11px] font-extrabold px-3 py-1 bg-[#F6DDE5] text-[#B94F70] rounded-full border border-[#D98CA1] shadow-2xs">
                 {post.category}
@@ -136,7 +137,7 @@ export const PostCard = ({ post }) => {
           </div>
         </CardHeader>
 
-        <CardBody className="py-3.5 space-y-2.5">
+        <CardBody className="py-4 px-4 sm:px-6 space-y-3">
           <h3
             className="break-words font-extrabold text-base text-[#251D20] leading-snug cursor-pointer hover:text-[#B94F70] transition-colors"
             onClick={() => setIsCommentsOpen(true)}
@@ -146,13 +147,13 @@ export const PostCard = ({ post }) => {
           <p className="break-words text-sm text-[#251D20]/85 leading-relaxed">{post.content}</p>
           {post.image && (
             <div
-              className="rounded-2xl overflow-hidden border border-[#E8CCD4] my-3 cursor-pointer group shadow-2xs"
+              className="rounded-2xl overflow-hidden border border-[#E8CCD4] my-3 cursor-pointer group shadow-2xs bg-[#F8E9ED]/30 flex items-center justify-center max-h-[480px]"
               onClick={() => setIsCommentsOpen(true)}
             >
               <img
                 src={post.image}
                 alt={post.title}
-                className="w-full max-h-96 object-cover group-hover:scale-[1.01] transition-transform duration-300"
+                className="w-full h-auto max-h-[480px] object-cover object-center mx-auto group-hover:scale-[1.01] transition-transform duration-300"
               />
             </div>
           )}

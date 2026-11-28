@@ -25,7 +25,6 @@ export const ChatPage = () => {
     conversationsLoaded,
     activeConversationId,
     setActiveConversationId,
-    activeConversation,
     sendMessage,
     markAsRead,
     getOrCreateConversationWithUser,
@@ -48,6 +47,91 @@ export const ChatPage = () => {
     };
   }, []);
 
+  // Helper seguro para identificar o outro participante na conversa
+  const getOtherParticipant = (conv) => {
+    if (!conv) {
+      return {
+        id: "usr-fallback",
+        name: "Usuária Fio a Fio",
+        username: "crocheteira",
+        avatar:
+          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+        role: "user",
+      };
+    }
+    // Procura nos participantes povoados
+    if (Array.isArray(conv.participants) && conv.participants.length > 0) {
+      const other = conv.participants.find(
+        (p) =>
+          p &&
+          p.id !== currentUser?.id &&
+          p.username !== currentUser?.username,
+      );
+      if (other) return other;
+    }
+    // Procura em participantIds cruzando com users
+    if (Array.isArray(conv.participantIds) && conv.participantIds.length > 0) {
+      const otherId = conv.participantIds.find((id) => id !== currentUser?.id);
+      if (otherId) {
+        const found = users.find((u) => u.id === otherId);
+        if (found) return found;
+      }
+    }
+    return (
+      conv.participants?.[0] || {
+        id: "usr-fallback",
+        name: "Usuária Fio a Fio",
+        username: "crocheteira",
+        avatar:
+          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+        role: "user",
+      }
+    );
+  };
+
+  // 1. ISOLA apenas as conversas do usuário logado
+  // 2. UNE conversas com mensagens da mesma pessoa
+  const unifiedConversations = React.useMemo(() => {
+    if (!currentUser?.id) return [];
+
+    const myConvs = conversations.filter((conv) => {
+      const pIds = conv.participantIds || conv.participants?.map((p) => p?.id) || [];
+      return pIds.includes(currentUser.id);
+    });
+
+    const map = new Map();
+    for (const conv of myConvs) {
+      const other = getOtherParticipant(conv);
+      const otherKey = other?.id || other?.username || conv.id;
+
+      if (!map.has(otherKey)) {
+        map.set(otherKey, {
+          ...conv,
+          otherUser: other,
+          allConvIds: [conv.id],
+          messages: [...(conv.messages || [])],
+        });
+      } else {
+        const existing = map.get(otherKey);
+        existing.allConvIds.push(conv.id);
+        const combined = [...existing.messages, ...(conv.messages || [])];
+        const seen = new Set();
+        const unique = [];
+        for (const m of combined) {
+          if (m?.id && !seen.has(m.id)) {
+            seen.add(m.id);
+            unique.push(m);
+          }
+        }
+        existing.messages = unique;
+        existing.unreadCount = (existing.unreadCount || 0) + (conv.unreadCount || 0);
+        existing.lastMessage = unique.at(-1) || existing.lastMessage || conv.lastMessage;
+      }
+    }
+
+    return Array.from(map.values());
+  }, [conversations, currentUser?.id, users]);
+
   // Check query param (e.g., /chat?userId=usr-2 or /chat?user=mariabordadeira)
   useEffect(() => {
     if (!conversationsLoaded) return;
@@ -57,14 +141,25 @@ export const ChatPage = () => {
         (u) => u.id === targetUserId || u.username === targetUserId,
       );
       if (foundUser) {
-        getOrCreateConversationWithUser(currentUser.id, foundUser).then(
-          setActiveConversationId,
-        );
+        getOrCreateConversationWithUser(currentUser.id, foundUser).then((id) => {
+          if (id) setActiveConversationId(id);
+        });
       }
-    } else if (!activeConversationId && conversations.length > 0) {
-      setActiveConversationId(conversations[0].id);
+    } else if (!activeConversationId && unifiedConversations.length > 0) {
+      setActiveConversationId(unifiedConversations[0].id);
     }
-  }, [searchParams, conversations, conversationsLoaded, users]);
+  }, [searchParams, unifiedConversations, conversationsLoaded, users, currentUser?.id]);
+
+  const activeConversation =
+    unifiedConversations.find(
+      (conv) =>
+        conv.id === activeConversationId ||
+        conv.allConvIds?.includes(activeConversationId),
+    ) || (unifiedConversations.length > 0 ? unifiedConversations[0] : null);
+
+  const activeOtherUser = activeConversation
+    ? activeConversation.otherUser || getOtherParticipant(activeConversation)
+    : null;
 
   // Mark conversation as read on select
   useEffect(() => {
@@ -80,46 +175,13 @@ export const ChatPage = () => {
 
   const handleSend = (e) => {
     e.preventDefault();
-    if (!inputText.trim() || !activeConversationId) return;
-    sendMessage(activeConversationId, inputText, currentUser.id);
+    if (!inputText.trim() || !activeConversation) return;
+    sendMessage(activeConversation.id, inputText, currentUser.id);
     setInputText("");
   };
 
-  // Helper seguro para identificar o outro participante na conversa
-  const getOtherParticipant = (conv) => {
-    if (
-      !conv ||
-      !Array.isArray(conv.participants) ||
-      conv.participants.length === 0
-    ) {
-      return {
-        id: "usr-fallback",
-        name: "Usuária Fio a Fio",
-        username: "crocheteira",
-        avatar:
-          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-        role: "user",
-      };
-    }
-    const other = conv.participants.find(
-      (p) =>
-        p && p.id !== currentUser?.id && p.username !== currentUser?.username,
-    );
-    return (
-      other ||
-      conv.participants[0] || {
-        id: "usr-fallback",
-        name: "Usuária Fio a Fio",
-        username: "crocheteira",
-        avatar:
-          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-        role: "user",
-      }
-    );
-  };
-
-  const filteredConversations = conversations.filter((conv) => {
-    const other = getOtherParticipant(conv);
+  const filteredConversations = unifiedConversations.filter((conv) => {
+    const other = conv.otherUser || getOtherParticipant(conv);
     const search = searchTerm.trim().toLowerCase();
     if (!search) return true;
     const nameMatch = other?.name
@@ -130,10 +192,6 @@ export const ChatPage = () => {
       : false;
     return nameMatch || usernameMatch;
   });
-
-  const activeOtherUser = activeConversation
-    ? getOtherParticipant(activeConversation)
-    : null;
 
   return (
     <div className="fixed inset-x-0 top-14 sm:top-16 bottom-16 sm:bottom-20 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#F8E9ED]">
@@ -184,9 +242,9 @@ export const ChatPage = () => {
               </div>
             ) : (
               filteredConversations.map((conv) => {
-                const other = getOtherParticipant(conv);
-                const isSelected = conv.id === activeConversationId;
-                const unread = conv.unreadCount > 0;
+                const other = conv.otherUser || getOtherParticipant(conv);
+                const isSelected = activeConversation?.id === conv.id || conv.allConvIds?.includes(activeConversationId);
+                const unread = (conv.unreadCount > 0) || (conv.lastMessage && conv.lastMessage.read === false && conv.lastMessage.senderId !== currentUser?.id);
 
                 return (
                   <button
@@ -204,7 +262,13 @@ export const ChatPage = () => {
                         alt={other?.name || "Usuária"}
                         size="md"
                       />
-                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+                      {/* A bolinha verde só aparece quando há mensagem não lida e a conversa não está selecionada */}
+                      {unread && !isSelected && (
+                        <span
+                          className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white animate-pulse"
+                          title="Mensagem não lida"
+                        />
+                      )}
                     </div>
 
                     <div className="flex-1 min-w-0">
