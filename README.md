@@ -133,6 +133,16 @@ Na área **Administração**, o painel mostra indicadores e links para as telas 
 
 Mantenha a API ligada ao executar operações administrativas. Se houver erro de conexão, confirme que o servidor da porta `3001` está ativo e recarregue os dados antes de repetir a ação.
 
+### Roteiro básico de demonstração
+
+Para acompanhar o fluxo principal da aplicação durante uma avaliação:
+
+1. **Acesso como Aluna:** Acesse com `ana@fioafio.com` / `1234`.
+2. **Catálogo e Compra:** Vá em **Aulas**, selecione um curso e avance para a etapa de pagamento. É possível escolher entre PIX ou Cartão (com opção de simular aprovação imediata ou teste de recusa).
+3. **Biblioteca da Aluna:** Após a compra, verifique a aula liberada em **Biblioteca**, assista ao conteúdo e envie uma avaliação de 1 a 5 estrelas.
+4. **Painel da Criadora:** Alterne para a conta `maria@fioafio.com` / `1234` e acerte a rota **Minhas Aulas** ou o **Relatório de Vendas**, onde a divisão de receita (85% criadora / 15% plataforma) é discriminada por venda e em valores totais.
+5. **Painel de Moderação:** Entre como `admin@fioafio.com` / `admin123` para visualizar os indicadores do painel administrativo, moderação de publicações e gestão de conteúdos.
+
 ## Limites do protótipo
 
 O JSON Server é uma API local de desenvolvimento. O sistema não implementa autenticação e autorização seguras, recuperação de senha, armazenamento seguro de credenciais, processamento de pagamento, nem garantias de disponibilidade ou proteção de dados. Algumas interações da interface são simulações e não persistem. As funcionalidades de administração descritas acima gravam as operações suportadas no `db.json`, mas não devem ser expostas como serviço público.
