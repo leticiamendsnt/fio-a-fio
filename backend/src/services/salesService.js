@@ -16,7 +16,28 @@ export const salesService = {
       throw error;
     }
 
-    const buyer = await findByIdOrCustomId(User, userId);
+    const effectiveUserId = userId || 'usr-1';
+
+    // Bloqueia compra da própria aula pela criadora (EAP 1.5.5)
+    if (lesson.creatorId && lesson.creatorId === effectiveUserId) {
+      const error = new Error('Você não pode comprar sua própria vídeo-aula.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Bloqueia compra repetida de aula já adquirida com sucesso (EAP 1.5.5 / Q-05)
+    const existingPurchase = await Purchase.findOne({
+      userId: effectiveUserId,
+      lessonId: lesson.id,
+      status: 'Concluído'
+    });
+    if (existingPurchase) {
+      const error = new Error('Você já possui esta vídeo-aula adquirida na sua biblioteca.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const buyer = await findByIdOrCustomId(User, effectiveUserId);
     const buyerName = buyer ? buyer.name : 'Aluno Fio a Fio';
 
     const finalAmount = Number(amount || lesson.price);

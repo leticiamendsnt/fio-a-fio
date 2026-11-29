@@ -55,12 +55,14 @@ export const generateId = (prefix = 'item') => {
 };
 
 /**
- * Calcula divisão de receitas da plataforma: 85% criador, 15% plataforma
+ * Calcula divisão de receitas da plataforma: 85% criador, 15% plataforma.
+ * A soma de netAmount + platformAmount é sempre 100% igual a grossAmount,
+ * evitando discrepâncias de centavos causadas por arredondamentos duplos (Q-06 / RT02).
  */
 export const calculateRevenueSplit = (grossAmount) => {
   const gross = Number(grossAmount) || 0;
-  const netAmount = Number((gross * 0.85).toFixed(2));
   const platformAmount = Number((gross * 0.15).toFixed(2));
+  const netAmount = Number((gross - platformAmount).toFixed(2));
 
   return {
     grossAmount: gross,

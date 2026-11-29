@@ -11,7 +11,8 @@ export const connectDB = async (uriOverride) => {
   }
 
   try {
-    console.log(`[MongoDB] Conectando ao banco de dados: ${uri}...`);
+    const isAtlas = uri.includes('mongodb+srv://') || uri.includes('mongodb.net');
+    console.log(`[MongoDB] Conectando ao banco de dados: ${isAtlas ? 'MongoDB Atlas (Remoto)' : 'MongoDB Local (127.0.0.1:27017)'}...`);
     const conn = await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
     });
