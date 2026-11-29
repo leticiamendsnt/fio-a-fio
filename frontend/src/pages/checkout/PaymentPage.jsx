@@ -19,6 +19,7 @@ export const PaymentPage = () => {
   const lesson = lessons.find((v) => v.id === id) || lessons[0];
   const [paymentMethod, setPaymentMethod] = useState('pix');
   const [errorMessage, setErrorMessage] = useState('');
+  const [simulateDecline, setSimulateDecline] = useState(false);
 
   const purchaseMutation = useMutation({
     mutationFn: async (purchaseData) => {
@@ -41,6 +42,14 @@ export const PaymentPage = () => {
 
   const handlePay = (e) => {
     e.preventDefault();
+    setErrorMessage('');
+
+    // Simulação de recusa de pagamento solicitada pelo Dicionário da EAP (1.3.6 / 1.5.6)
+    if (simulateDecline) {
+      setErrorMessage('Pagamento Recusado: Não foi possível aprovar a transação com os dados informados. Nenhuma cobrança foi efetuada.');
+      return;
+    }
+
     purchaseMutation.mutate({
       userId: currentUser.id,
       lessonId: lesson.id,
@@ -130,6 +139,20 @@ export const PaymentPage = () => {
                 </div>
               </div>
             )}
+
+            {/* Simulação acadêmica para teste de recusa (EAP 1.3.6 / 1.5.6) */}
+            <div className="p-3 bg-zinc-50 border border-dashed border-zinc-300 rounded-xl flex items-center justify-between text-xs">
+              <span className="font-semibold text-zinc-600">Simular falha / recusa de teste:</span>
+              <label className="flex items-center gap-1.5 cursor-pointer font-bold text-rose-600">
+                <input
+                  type="checkbox"
+                  checked={simulateDecline}
+                  onChange={(e) => setSimulateDecline(e.target.checked)}
+                  className="rounded text-rose-600 focus:ring-rose-400"
+                />
+                Forçar Recusa
+              </label>
+            </div>
 
             <Button type="submit" variant="primary" fullWidth size="lg" disabled={isProcessing}>
               {isProcessing ? (
