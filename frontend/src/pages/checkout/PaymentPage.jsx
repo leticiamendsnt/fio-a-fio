@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getVideoLessons } from '../../services/api';
 import { useApiData } from '../../hooks/useApiData';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createRecord } from '../../services/api';
 import { useRole } from '../../context/RoleContext';
 import { Card, CardHeader, CardBody } from '../../components/ui/Card';
@@ -18,13 +18,39 @@ export const PaymentPage = () => {
   const { data: lessons = [] } = useApiData('videoLessons', getVideoLessons);
   const lesson = lessons.find((v) => v.id === id) || lessons[0];
   const [paymentMethod, setPaymentMethod] = useState('pix');
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [simulateDecline, setSimulateDecline] = useState(false);
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (purchaseData) => {
+      return await createRecord('purchases', purchaseData);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      setTimeout(() => {
+        navigate(`/confirmacao-compra/${lesson.id}`);
+      }, 1000);
+    },
+    onError: (err) => {
+      setErrorMessage(err.message || 'Não foi possível concluir a compra. Tente novamente.');
+    },
+  });
+
+  const isProcessing = purchaseMutation.isPending;
+
   if (!lesson) return <p role="status">Carregando aula…</p>;
 
-  const handlePay = async (e) => {
+  const handlePay = (e) => {
     e.preventDefault();
-    setIsProcessing(true);
-    await createRecord('purchases', {
+    setErrorMessage('');
+
+    // Simulação de recusa de pagamento solicitada pelo Dicionário da EAP (1.3.6 / 1.5.6)
+    if (simulateDecline) {
+      setErrorMessage('Pagamento Recusado: Não foi possível aprovar a transação com os dados informados. Nenhuma cobrança foi efetuada.');
+      return;
+    }
+
+    purchaseMutation.mutate({
       userId: currentUser.id,
       lessonId: lesson.id,
       lessonProgressPercent: 0,
@@ -33,10 +59,6 @@ export const PaymentPage = () => {
       amount: lesson.price,
       paymentMethod: paymentMethod === 'pix' ? 'PIX' : 'Cartão de Crédito',
     });
-    await queryClient.invalidateQueries({ queryKey: ['purchases'] });
-    setTimeout(() => {
-      navigate(`/confirmacao-compra/${lesson.id}`);
-    }, 1200);
   };
 
   return (
@@ -53,6 +75,12 @@ export const PaymentPage = () => {
         </CardHeader>
 
         <CardBody className="space-y-6">
+          {errorMessage && (
+            <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-2xl text-center">
+              {errorMessage}
+            </div>
+          )}
+
           <div className="flex justify-between items-center p-3 bg-zinc-50 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700">
             <span>Total da compra:</span>
             <span className="text-base font-extrabold text-rose-600">
@@ -111,6 +139,20 @@ export const PaymentPage = () => {
                 </div>
               </div>
             )}
+
+            {/* Simulação acadêmica para teste de recusa (EAP 1.3.6 / 1.5.6) */}
+            <div className="p-3 bg-zinc-50 border border-dashed border-zinc-300 rounded-xl flex items-center justify-between text-xs">
+              <span className="font-semibold text-zinc-600">Simular falha / recusa de teste:</span>
+              <label className="flex items-center gap-1.5 cursor-pointer font-bold text-rose-600">
+                <input
+                  type="checkbox"
+                  checked={simulateDecline}
+                  onChange={(e) => setSimulateDecline(e.target.checked)}
+                  className="rounded text-rose-600 focus:ring-rose-400"
+                />
+                Forçar Recusa
+              </label>
+            </div>
 
             <Button type="submit" variant="primary" fullWidth size="lg" disabled={isProcessing}>
               {isProcessing ? (
