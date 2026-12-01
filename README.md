@@ -1,166 +1,242 @@
 # Fio a Fio
 
-Fio a Fio é uma aplicação acadêmica que reúne uma comunidade de pessoas interessadas em crochê. O sistema combina recursos sociais — publicações, comentários, stories, perfis e conversas — com materiais de aprendizagem e videoaulas de criadores. Também inclui áreas de estudante, criador e administração.
+Fio a Fio é uma aplicação acadêmica que reúne uma comunidade voltada ao crochê, combinando recursos de rede social — publicações, comentários, stories, perfis, busca e chat em tempo real — com catálogo de materiais gratuitos, venda de vídeo-aulas de criadoras, biblioteca da aluna e painel administrativo.
 
-O projeto é composto por uma interface React moderna e responsiva e uma API modular robusta em Node.js e Express, com validação de esquemas via Zod, persistência em MongoDB (via Mongoose) e comunicação em tempo real via WebSockets para o chat.
+O projeto é composto por uma interface web em **React + Vite + Tailwind CSS** e uma API modular em **Node.js + Express**, com validação de dados via **Zod**, persistência em **MongoDB (Mongoose)**, autenticação com **JWT / bcryptjs** e servidor **WebSocket** nativo para troca de mensagens em tempo real.
+
+---
+
+## Stack tecnológica
+
+- **Frontend:** React 18, Vite 5, React Router 6, Tailwind CSS 3, TanStack React Query, React Hook Form, Zod, Lucide Icons e Toastify.js.
+- **Backend:** Node.js (ESM), Express 4, Mongoose 8 (MongoDB), Zod 3, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `cors`, `morgan` e WebSocket nativo (`ws`).
+- **Qualidade e Testes:** suíte automatizada no backend usando `node:test` e `node:assert` (validação de schemas Zod e testes de integração de rotas Express).
+
+---
 
 ## Estrutura do projeto
 
 ```text
 .
 ├── backend/
-│   ├── src/                    # controladores, modelos, rotas, schemas Zod e serviços
-│   ├── test/                   # testes automatizados de validação e rotas
-│   ├── .env.example            # exemplo de variáveis de ambiente
+│   ├── src/
+│   │   ├── config/             # variáveis de ambiente e conexão com MongoDB
+│   │   ├── controllers/        # controladores REST (auth, posts, chat, vendas, admin, etc.)
+│   │   ├── middlewares/        # autenticação (JWT / dev x-user-id), validação Zod e erros
+│   │   ├── models/             # modelos Mongoose (User, Post, VideoLesson, Purchase, Sale, Review, etc.)
+│   │   ├── routes/             # roteadores Express (rotas diretas e prefixo /api)
+│   │   ├── schemas/            # esquemas de validação Zod
+│   │   ├── scripts/            # seed inicial (seed.js) e usuários/avaliações padrão (mockUsers.js)
+│   │   ├── services/           # authService, salesService, statsService, seederService, websocketService
+│   │   ├── utils/              # helpers (IDs, cálculo de divisão 85%/15%) e utilitários JWT
+│   │   ├── app.js              # configuração da aplicação Express
+│   │   └── server.js           # inicialização HTTP, MongoDB e WebSocket
+│   ├── test/                   # testes unitários (Zod) e integração Express
+│   ├── .env.example            # modelo de variáveis de ambiente
+│   ├── db.json                 # fixture inicial usada para popular o MongoDB via seed
 │   ├── package.json            # scripts e dependências do backend
-│   └── README.md               # documentação e endpoints do backend
+│   └── README.md               # documentação técnica do backend
 ├── frontend/
-│   ├── index.html              # entrada da aplicação Vite
-│   ├── package.json            # scripts e dependências React/Vite
-│   └── src/
-│       ├── components/         # layout, navegação, rotas protegidas e UI
-│       ├── context/            # autenticação, papéis (roles) e conversas via WebSocket
-│       ├── hooks/              # hooks de acesso e consumo de dados
-│       ├── pages/              # telas agrupadas por área funcional
-│       └── services/           # comunicação HTTP com a API
-├── DocumentacaoFioAFio.md      # documentação de requisitos e análise
-└── README.md                   # instalação, operação e uso
+│   ├── public/                 # arquivos estáticos (favicon)
+│   ├── src/
+│   │   ├── components/         # layout, navbar, modais, proteção de rotas (ProtectedRoute) e UI
+│   │   ├── context/            # RoleContext (perfis/autenticação) e ApiChatContext (WebSocket + cache)
+│   │   ├── hooks/              # hooks de integração com React Query (useApiData)
+│   │   ├── mocks/              # dados de referência originais
+│   │   ├── pages/              # telas em auth, community, learning, checkout, student, creator e admin
+│   │   ├── services/           # cliente HTTP centralizado (api.js)
+│   │   ├── utils/              # utilitários de notificação (toast.js)
+│   │   ├── App.jsx             # rotas e controle de acesso por papel
+│   │   └── main.jsx            # entrada da aplicação React
+│   ├── index.html
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js          # configuração Vite com divisão de chunks (vendor, query, icons)
+├── scripts/
+│   └── start-dev.js            # inicializador unificado de backend + frontend
+├── DocumentacaoFioAFio.md      # documentação acadêmica de requisitos e casos de uso
+├── package.json                # scripts globais na raiz do repositório
+└── README.md                   # guia completo do projeto
 ```
 
-As páginas estão organizadas em `auth`, `community`, `learning`, `checkout`, `student`, `creator` e `admin`. A API Express expõe endpoints para gerenciamento de usuários, publicações, comentários, stories, conversas em tempo real, videoaulas, compras, relatórios de vendas e painel de moderação administrativa.
+---
 
-## Requisitos
+## Pré-requisitos
 
 - **Node.js 18+** e npm instalados.
-- **Instância do MongoDB** (local na porta `27017` ou uma URI remota do MongoDB Atlas configurada no `.env` do backend).
-- Um navegador web atualizado.
-- Acesso local às portas `3001` (API/WebSocket) e `5173` (interface Vite).
+- **Instância do MongoDB** em execução localmente (`mongodb://127.0.0.1:27017/fioafio`) ou uma URI remota do **MongoDB Atlas** configurada no `.env`.
+- Navegador web atualizado.
+- Portas locais **`3001`** (API HTTP e WebSocket) e **`5173`** (interface Vite) livres.
 
-## Instalação
+---
 
-Na raiz do repositório, instale as dependências de cada aplicação:
+## Instalação e configuração
+
+### 1. Instalar dependências
+
+Na raiz do repositório, você pode instalar tudo de uma vez ou por pacote:
 
 ```bash
+# Opção unificada (raiz)
+npm run install:all
+
+# Ou individualmente (com lockfile)
 npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-Se não houver um arquivo de lock correspondente ou se as dependências tiverem sido alteradas intencionalmente, use `npm install --prefix backend` e `npm install --prefix frontend`.
+### 2. Configurar variáveis de ambiente
 
-Antes de iniciar o backend pela primeira vez, crie o arquivo `backend/.env` a partir do modelo `backend/.env.example` e ajuste `MONGODB_URI` caso utilize MongoDB Atlas ou uma porta diferente. Para popular um banco novo com os dados iniciais, execute:
+Crie o arquivo `backend/.env` a partir do modelo [backend/.env.example](backend/.env.example):
 
-```bash
-npm run seed --prefix backend
+```env
+PORT=3001
+MONGODB_URI=mongodb://127.0.0.1:27017/fioafio
+JWT_SECRET=fioafio_secret_jwt_croche_token_2026
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=*
+NODE_ENV=development
 ```
 
-## Operação e inicialização
-
-Você pode iniciar os dois serviços juntos a partir da raiz com `npm run dev`, ou abrir dois terminais separados na raiz do projeto:
-
-No primeiro terminal, inicie a API:
-
-```bash
-npm run dev --prefix backend
-```
-
-A API ficará disponível em `http://localhost:3001`. No segundo terminal, inicie a interface:
-
-```bash
-npm run dev --prefix frontend
-```
-
-Abra o endereço local indicado pelo Vite, normalmente `http://localhost:5173`. Para encerrar cada processo, use `Ctrl+C` no terminal correspondente.
-
-O frontend usa `http://localhost:3001` como endereço padrão da API. Para alterar esse endereço, crie `frontend/.env.local` com:
+Caso utilize um endereço de API diferente no frontend, crie `frontend/.env.local`:
 
 ```env
 VITE_API_URL=http://localhost:3001
 ```
 
-A API Express expõe endpoints REST como `http://localhost:3001/users`, `/posts`, `/comments`, `/videoLessons` e `/adminDashboard`, além do WebSocket em `ws://localhost:3001/ws` para atualização de mensagens em tempo real. Os dados são persistidos no MongoDB e sincronizados com segurança.
+### 3. Popular o banco de dados (Seed)
 
-### Compilar a interface
-
-Para gerar a versão estática do frontend:
+Ao iniciar o servidor pela primeira vez com o MongoDB conectado, as contas de demonstração e avaliações iniciais são verificadas automaticamente (`mockUsers.js`). Para carregar toda a base de demonstração (publicações, comentários, stories, materiais, vídeo-aulas, compras, vendas e conversas) a partir de `backend/db.json`, execute:
 
 ```bash
-npm run build --prefix frontend
+npm run seed
+# ou: npm run seed --prefix backend
 ```
 
-Os arquivos compilados são gravados em `frontend/dist`. Esse comando compila apenas a interface e não implanta nem configura a API.
+---
+
+## Operação, build e testes
+
+### Iniciar o projeto em desenvolvimento
+
+Você pode subir **backend e frontend juntos** a partir da raiz:
+
+```bash
+npm run dev
+```
+
+Ou iniciar em **dois terminais separados** (recomendado para acompanhar os logs de cada serviço):
+
+```bash
+# Terminal 1 — API e WebSocket (http://localhost:3001)
+npm run dev:backend
+
+# Terminal 2 — Interface React/Vite (http://localhost:5173)
+npm run dev:frontend
+```
+
+### Testes automatizados (Backend)
+
+Para executar a suíte de testes unitários de validação Zod e testes de integração de rotas Express:
+
+```bash
+npm test --prefix backend
+```
+
+### Build de produção (Frontend)
+
+Para gerar os arquivos estáticos otimizados em `frontend/dist`:
+
+```bash
+npm run build
+# ou: npm run build --prefix frontend
+```
+
+---
+
+## API e WebSockets
+
+A API Express roda por padrão em `http://localhost:3001` e expõe os recursos tanto na raiz quanto sob o prefixo `/api`:
+
+- **Autenticação:** `/auth/login`, `/auth/register`, `/auth/me`
+- **Comunidade:** `/users`, `/posts`, `/comments`, `/stories`
+- **Chat e Mensagens:** `/conversations`, `/messages` + WebSocket em `ws://localhost:3001/ws`
+- **Aprendizagem:** `/materials`, `/videoLessons`, `/videoLessons/:id/reviews`
+- **Compras e Vendas:** `/purchases`, `/sales`, `/salesSummary`
+- **Administração e Saúde:** `/admin`, `/adminDashboard`, `/health`
+
+---
 
 ## Manual do usuário
 
-### Acesso e navegação
+### Acesso e contas de demonstração
 
-1. Abra o endereço do frontend no navegador.
-2. Entre com uma conta de demonstração ou acesse o cadastro para criar uma conta local.
-3. Use a navegação principal para abrir o feed, stories, pesquisa, conversas, materiais, videoaulas, biblioteca, perfil ou as ferramentas do seu perfil.
-4. A aplicação oferece perfis de usuário, criador e administrador. A troca de perfil disponível no protótipo serve para demonstração; ela não substitui controle de acesso seguro.
+1. Abra `http://localhost:5173` no navegador.
+2. Entre com uma das contas de demonstração ou cadastre uma nova conta pela tela de registro.
+3. Também é possível usar o seletor de visão/perfil na barra superior (disponível para fins de demonstração em desenvolvimento).
 
-Contas de demonstração carregadas pelo seed (`backend/db.json` → MongoDB):
+Contas disponíveis no sistema:
 
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
-| Usuário | `ana@fioafio.com` | `1234` |
-| Criador | `maria@fioafio.com` | `1234` |
-| Administrador | `admin@fioafio.com` | `admin123` |
+| Perfil | Nome | E-mail | Senha |
+| --- | --- | --- | --- |
+| Aluna (`user`) | Ana Silva | `ana@fioafio.com` | `1234` |
+| Aluna (`user`) | Júlia Crocheteira | `julia@fioafio.com` | `1234` |
+| Criadora (`creator`) | Maria Bordadeira | `maria@fioafio.com` | `1234` |
+| Administradora (`admin`) | Admin Fio a Fio | `admin@fioafio.com` | `admin123` |
 
-As credenciais são dados de demonstração acadêmica. Não as reutilize em outros serviços.
+> As credenciais acima são exclusivamente para uso acadêmico e demonstração.
 
 ### Comunidade
 
-- **Feed e publicações:** consulte publicações, abra uma publicação para ver seus detalhes e comentários, curta e participe da conversa. Em **Criar publicação**, informe o conteúdo e, quando desejar, selecione uma foto e envie a publicação. Publicações novas aguardam aprovação administrativa antes de aparecerem no feed.
-- **Comentários:** abra os detalhes da publicação, escreva no campo de comentário e envie. A lista de comentários pertence à publicação aberta; em telas estreitas, use a rolagem do conteúdo para ler e responder sem depender de uma janela fixa.
-- **Stories:** abra a área de stories e use a ação de criar para publicar uma atualização. O protótipo permite informar o conteúdo e a mídia conforme os campos apresentados na tela.
-- **Pesquisa:** digite um termo para encontrar perfis (com atalho para ver o perfil ou enviar mensagem), publicações ou conteúdos oferecidos pela aplicação.
-- **Perfil:** veja publicações e informações de uma conta. Em editar perfil, atualize os campos apresentados e salve as alterações.
-- **Conversas:** abra o chat (disponível para usuários autenticados), pesquise conversas ou pessoas da comunidade pelo campo de busca ou pelo botão **Nova**, e envie mensagens em tempo real via WebSocket com persistência no banco de dados.
+- **Feed e publicações:** visualize publicações, filtre por categoria, abra detalhes, curta (uma curtida por usuária) e comente. Em **Criar publicação**, informe título, categoria, texto e opcionalmente envie uma imagem; novas publicações são exibidas no feed e podem ser editadas/excluídas pela autora.
+- **Stories:** visualize stories no topo do feed ou na página dedicada e publique novas atualizações.
+- **Pesquisa:** busque por pessoas (com atalhos para **Ver Perfil** e enviar **Mensagem**), vídeo-aulas e publicações.
+- **Perfil:** consulte publicações, vídeo-aulas da criadora e seguidores; edite nome, bio, foto ou ative o perfil de criadora em **Editar perfil**.
+- **Conversas (Chat em tempo real):** acessível para usuários autenticados em `/chat`. Use a barra de busca para filtrar conversas ou encontrar novas pessoas por nome/`@usuario`, clique em **+ Nova** para iniciar uma conversa com qualquer participante da comunidade e envie mensagens atualizadas em tempo real via WebSocket.
 
-### Aprendizagem e compras
+### Aprendizagem, compra e avaliação
 
-- **Materiais:** abra o catálogo, filtre por categoria ou tipo (revista, gráfico, receita, apostila), selecione um material e consulte seus detalhes.
-- **Videoaulas:** navegue pelo catálogo, abra uma aula para consultar informações e siga o fluxo de compra apresentado na tela.
-- **Pagamento:** preencha os dados solicitados e conclua a simulação (com opção de simular aprovação imediata ou recusa). O sistema registra a compra no banco de dados; nenhum pagamento real é processado.
-- **Biblioteca e compras:** consulte aulas adquiridas e o histórico nas áreas correspondentes. Abra uma aula da biblioteca para acessar a tela de reprodução.
-- **Avaliação:** use a tela de avaliação depois de adquirir e assistir à aula.
+- **Materiais gratuitos:** consulte o catálogo e filtre por termo, **categoria** (*Vestuário*, *Pontos & Técnicas*, *Amigurumi*, *Guia Técnico*) e **tipo** (*Revista*, *Gráfico*, *Receita*, *Apostila*).
+- **Vídeo-aulas:** navegue pelo catálogo, filtre por nível ou busca e abra os detalhes para ver descrição, aulas e avaliações.
+- **Checkout e pagamento simulado:** escolha **PIX** ou **Cartão de Crédito**. Há uma opção **Forçar Recusa** na tela de pagamento para simular transação recusada sem gerar compra. O backend bloqueia compra da própria aula e compra repetida de aula já adquirida.
+- **Biblioteca e avaliação:** após a confirmação da compra, a aula é liberada em **Biblioteca** (`/biblioteca`). Somente alunas que compraram a aula têm acesso ao player e ao envio de avaliação (1 a 5 estrelas).
 
-### Ferramentas do criador
+### Ferramentas do criador e administração
 
-Na área **Criador**, consulte as videoaulas cadastradas, abra o formulário para cadastrar uma aula, edite os dados disponíveis e veja o relatório de vendas com a divisão de receita (85% criadora / 15% plataforma). A disponibilidade de uma aula pode ser gerenciada nas ferramentas administrativas. Dados de vendas e pagamento não correspondem a processamento financeiro real.
+- **Área da Criadora (`/criador/*`):** protegida para perfis `creator` e `admin`. Permite cadastrar novas vídeo-aulas (validando preço maior que zero), editar aulas próprias, excluir e acompanhar o **Relatório de Vendas**, que exibe o valor bruto e a divisão exata de receita (**85% criadora / 15% plataforma**, garantindo que a soma das partes corresponda exatamente ao preço pago).
+- **Área Administrativa (`/admin/*`):** protegida exclusivamente para o perfil `admin`. Reúne indicadores do painel, gestão de usuários (suspensão/reativação), moderação de publicações (aprovação/remoção/restauração) e gestão de conteúdos (ativação/desativação de aulas e remoção de materiais).
 
-### Ferramentas de administração
+---
 
-Na área **Administração**, o painel mostra indicadores e links para as telas de gestão:
+## Roteiro básico de demonstração
 
-- **Usuários:** suspenda ou reative contas. A suspensão é gravada no registro do usuário; contas suspensas não devem conseguir entrar pelo fluxo de login da demonstração. A própria conta administrativa não pode ser suspensa pela tela.
-- **Publicações:** aprove uma publicação pendente para torná-la visível, remova uma publicação ou restaure uma removida. A moderação atualiza seu estado no banco de dados; publicações removidas ficam registradas para permitir restauração.
-- **Conteúdos:** desative ou reative videoaulas e remova materiais. A desativação mantém a aula registrada, mas a retira das áreas públicas; a remoção de um material apaga seu registro no banco de dados.
+Para percorrer os principais fluxos da aplicação durante uma avaliação:
 
-Mantenha a API ligada ao executar operações administrativas. Se houver erro de conexão, confirme que o servidor da porta `3001` está ativo e recarregue os dados antes de repetir a ação.
+1. **Acesso como Aluna:** Entre com `ana@fioafio.com` / `1234`.
+2. **Catálogo e Compra:** Em **Aulas**, selecione uma aula ainda não adquirida e avance para o pagamento. Teste o fluxo de aprovação (PIX ou Cartão) e também a opção **Forçar Recusa**.
+3. **Biblioteca e Avaliação:** Verifique a aula liberada em **Biblioteca**, acesse o player e envie uma avaliação.
+4. **Chat em tempo real:** Acesse **Mensagens**, clique em **Nova** (ou digite um nome na busca) para iniciar uma conversa com outra pessoa da comunidade e envie uma mensagem.
+5. **Painel da Criadora:** Entre com `maria@fioafio.com` / `1234` e acesse **Minhas Aulas** e **Relatório de Vendas** para conferir a venda registrada e a divisão exata de 85% / 15%.
+6. **Painel Administrativo:** Entre com `admin@fioafio.com` / `admin123` para visualizar o dashboard, gerenciar usuários e moderar publicações/conteúdos.
 
-### Roteiro básico de demonstração
-
-Para acompanhar o fluxo principal da aplicação durante uma avaliação:
-
-1. **Acesso como Aluna:** Acesse com `ana@fioafio.com` / `1234`.
-2. **Catálogo e Compra:** Vá em **Aulas**, selecione um curso e avance para a etapa de pagamento. É possível escolher entre PIX ou Cartão (com opção de simular aprovação imediata ou teste de recusa).
-3. **Biblioteca da Aluna:** Após a compra, verifique a aula liberada em **Biblioteca**, assista ao conteúdo e envie uma avaliação de 1 a 5 estrelas.
-4. **Painel da Criadora:** Alterne para a conta `maria@fioafio.com` / `1234` e acesse a rota **Minhas Aulas** ou o **Relatório de Vendas**, onde a divisão de receita (85% criadora / 15% plataforma) é discriminada por venda e em valores totais.
-5. **Painel de Moderação:** Entre como `admin@fioafio.com` / `admin123` para visualizar os indicadores do painel administrativo, moderação de publicações e gestão de conteúdos.
+---
 
 ## Limites do protótipo
 
-Esta aplicação é um protótipo acadêmico com backend em Express e persistência em MongoDB. O sistema não processa pagamentos reais nem hospeda arquivos de vídeo externos, e recursos auxiliares de demonstração (como a troca rápida de perfis via header `x-user-id`) são restritos aos ambientes de desenvolvimento e testes.
+Esta aplicação é um protótipo acadêmico: não processa pagamentos financeiros reais nem realiza hospedagem externa de vídeos. O mecanismo auxiliar de troca rápida de perfis pelo cabeçalho `x-user-id` é habilitado apenas em ambientes de desenvolvimento e testes (`NODE_ENV=development` ou `test`), permanecendo bloqueado em produção.
+
+---
 
 ## Histórico do repositório
 
-Histórico consolidado do repositório público [leticiamendsnt/fio-a-fio](https://github.com/leticiamendsnt/fio-a-fio). A branch padrão do projeto é `develop`. As tabelas abaixo reúnem todos os commits registrados nas branches de desenvolvimento da aplicação e nas branches de documentação de gestão.
+Histórico consolidado do repositório público [leticiamendsnt/fio-a-fio](https://github.com/leticiamendsnt/fio-a-fio). A branch padrão do projeto é `develop`.
 
 ### Desenvolvimento da aplicação (`develop` e branches de entrega/correção)
 
 | Data | Commit | Mensagem | Branch de referência |
 | --- | --- | --- | --- |
+| 01/12/2026 | [`6dbb37d`](https://github.com/leticiamendsnt/fio-a-fio/commit/6dbb37dffcd9d42f94011704e6f737e8e13d9185) | `merge: atualiza develop com correcoes no sistema, chat e README` | `develop` |
+| 01/12/2026 | [`ae8d0b0`](https://github.com/leticiamendsnt/fio-a-fio/commit/ae8d0b052b6c46bd4b90911fa6fc190cc183f4ad) | `fix: adiciona busca de usuarios no chat e atualiza README` | `fix/chat-busca-usuarios` |
 | 29/11/2026 | [`a49af34`](https://github.com/leticiamendsnt/fio-a-fio/commit/a49af3478c9faa2ca7acd9bbd2996c1a63c4c5dd) | `docs: adiciona roteiro basico de demonstracao no README` | `fix/regras-vendas-checkout` |
 | 29/11/2026 | [`60ae85c`](https://github.com/leticiamendsnt/fio-a-fio/commit/60ae85c8e954a90e6b0c9e66947cb5043c8d7715) | `fix: inclui ajustes de divisao de vendas, helpers e doc no backend` | `fix/regras-vendas-checkout` |
 | 29/11/2026 | [`d0cf3c9`](https://github.com/leticiamendsnt/fio-a-fio/commit/d0cf3c9ad67a930cb1d71c307d92c0d776fd2719) | `fix: aprimora regras de vendas, checkout e filtros de catalogo` | `fix/regras-vendas-checkout` |
@@ -194,6 +270,14 @@ Histórico consolidado do repositório público [leticiamendsnt/fio-a-fio](https
 ### Observação sobre a documentação de gestão
 
 As pastas e arquivos registrados nas branches `docs/gpti-AV1`, `docs/Status-report-2` e `feature/GPTI` contêm artefatos preparados pela equipe responsável pela gestão do projeto. Esse material atende à organização e ao acompanhamento da atividade e não corresponde a código produzido pelo grupo responsável pela construção da aplicação. Sua presença no histórico do repositório é apresentada apenas para manter o registro completo das branches consultadas.
+
+---
+
+## Documentação relacionada
+
+- [`DocumentacaoFioAFio.md`](DocumentacaoFioAFio.md): documentação acadêmica de requisitos, casos de uso e análise do projeto.
+- [`backend/README.md`](backend/README.md): detalhes técnicos da API, configuração e endpoints disponíveis.
+
 
 ## Documentação relacionada
 
