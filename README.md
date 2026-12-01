@@ -277,9 +277,3 @@ As pastas e arquivos registrados nas branches `docs/gpti-AV1`, `docs/Status-repo
 
 - [`DocumentacaoFioAFio.md`](DocumentacaoFioAFio.md): documentação acadêmica de requisitos, casos de uso e análise do projeto.
 - [`backend/README.md`](backend/README.md): detalhes técnicos da API, configuração e endpoints disponíveis.
-
-
-## Documentação relacionada
-
-- [`DocumentacaoFioAFio.md`](DocumentacaoFioAFio.md): documentação acadêmica de requisitos, casos de uso e análise do projeto.
-- [`backend/README.md`](backend/README.md): detalhes da API local e das coleções disponíveis.
