@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { useQueryClient } from '@tanstack/react-query';
 import { createRecord, getConversations, getUsers, updateRecord } from '../services/api';
 import { useApiData } from '../hooks/useApiData';
+import { useRole } from './RoleContext';
 
 const ChatContext = createContext();
 
@@ -12,8 +13,14 @@ const getWsUrl = () => {
 };
 
 export const ChatProvider = ({ children }) => {
+  const { currentUser } = useRole();
+  const currentUserId = currentUser?.id || null;
   const queryClient = useQueryClient();
-  const { data: conversations = [], isFetched: conversationsLoaded } = useApiData('conversations', getConversations);
+  const { data: conversations = [], isFetched: conversationsLoaded } = useApiData(
+    'conversations',
+    () => getConversations(currentUserId),
+    { enabled: Boolean(currentUserId) }
+  );
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [isWsConnected, setIsWsConnected] = useState(false);
   const wsRef = useRef(null);
@@ -23,6 +30,16 @@ export const ChatProvider = ({ children }) => {
   const totalUnreadCount = conversations.reduce((total, item) => total + (item.unreadCount || 0), 0);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['conversations'] });
+
+  // Atualiza e isola conversas em cache quando o usuário logado muda
+  useEffect(() => {
+    setActiveConversationId(null);
+    if (!currentUserId) {
+      queryClient.setQueryData(['conversations'], []);
+    } else {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    }
+  }, [currentUserId, queryClient]);
 
   // Conexão WebSocket para mensagens em tempo real
   useEffect(() => {
@@ -167,10 +184,15 @@ export const ChatProvider = ({ children }) => {
     await refresh();
   };
 
-  const getOrCreateConversationWithUser = async (currentUserId, targetUser) => {
+  const getOrCreateConversationWithUser = async (requesterId, targetUser, options = {}) => {
+    const senderId = requesterId || currentUserId;
+    if (!senderId || !targetUser?.id || senderId === targetUser.id) {
+      return null;
+    }
+
     const existing = conversations.find(item => {
       const pIds = item.participantIds || item.participants?.map(u => u?.id) || [];
-      return pIds.includes(currentUserId) && pIds.includes(targetUser?.id);
+      return pIds.includes(senderId) && pIds.includes(targetUser.id);
     });
     if (existing) {
       setActiveConversationId(existing.id);
@@ -178,20 +200,44 @@ export const ChatProvider = ({ children }) => {
     }
 
     const users = await getUsers();
-    const currentUser = users.find(user => user.id === currentUserId) || users[0];
+    const senderUser = users.find(user => user.id === senderId) || currentUser;
     const conversation = await createRecord('conversations', {
-      participantIds: [currentUser.id, targetUser.id],
+      participantIds: [senderId, targetUser.id],
       unreadCount: 0,
     });
-    await createRecord('messages', {
-      conversationId: conversation.id,
-      senderId: currentUser.id,
-      text: 'Olá! Gostaria de conversar com você sobre o seu conteúdo no Fio a Fio 🧶',
-      timestamp: 'Agora',
-      read: true,
+
+    let initialMsgObj = null;
+    if (options.initialMessage) {
+      initialMsgObj = await createRecord('messages', {
+        conversationId: conversation.id,
+        senderId,
+        text: options.initialMessage,
+        timestamp: 'Agora',
+        read: true,
+      });
+    }
+
+    const enrichedConversation = {
+      ...conversation,
+      participants: [senderUser, targetUser].filter(Boolean),
+      messages: initialMsgObj ? [initialMsgObj] : [],
+      lastMessage: initialMsgObj
+        ? {
+            text: initialMsgObj.text,
+            timestamp: initialMsgObj.timestamp,
+            senderId: initialMsgObj.senderId,
+            read: true,
+          }
+        : null,
+    };
+
+    queryClient.setQueryData(['conversations'], (old = []) => {
+      if (old.some(c => c.id === conversation.id)) return old;
+      return [enrichedConversation, ...old];
     });
-    await refresh();
+
     setActiveConversationId(conversation.id);
+    await refresh();
     return conversation.id;
   };
 

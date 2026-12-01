@@ -16,6 +16,7 @@ import {
   CheckCheck,
   Check,
   Plus,
+  X,
 } from "lucide-react";
 
 export const ChatPage = () => {
@@ -31,12 +32,16 @@ export const ChatPage = () => {
     isWsConnected,
   } = useChat();
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: users = [] } = useApiData("users", getUsers);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [startingUserId, setStartingUserId] = useState(null);
+  const [chatError, setChatError] = useState("");
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   // Disable body scroll when ChatPage is active to prevent outer page scrollbar
   useEffect(() => {
@@ -132,23 +137,31 @@ export const ChatPage = () => {
     return Array.from(map.values());
   }, [conversations, currentUser?.id, users]);
 
-  // Check query param (e.g., /chat?userId=usr-2 or /chat?user=mariabordadeira)
+  // Check query param (e.g., /chat?conv=conv-1, /chat?userId=usr-2 or /chat?user=mariabordadeira)
   useEffect(() => {
-    if (!conversationsLoaded) return;
+    if (!conversationsLoaded || !currentUser?.id) return;
+    const convParam = searchParams.get("conv");
     const targetUserId = searchParams.get("userId") || searchParams.get("user");
-    if (targetUserId) {
+
+    if (convParam) {
+      setActiveConversationId(convParam);
+      setSearchParams({}, { replace: true });
+    } else if (targetUserId) {
       const foundUser = users.find(
-        (u) => u.id === targetUserId || u.username === targetUserId,
+        (u) =>
+          (u.id === targetUserId || u.username === targetUserId) &&
+          u.id !== currentUser.id,
       );
       if (foundUser) {
         getOrCreateConversationWithUser(currentUser.id, foundUser).then((id) => {
           if (id) setActiveConversationId(id);
+          setSearchParams({}, { replace: true });
         });
       }
     } else if (!activeConversationId && unifiedConversations.length > 0) {
       setActiveConversationId(unifiedConversations[0].id);
     }
-  }, [searchParams, unifiedConversations, conversationsLoaded, users, currentUser?.id]);
+  }, [searchParams, setSearchParams, unifiedConversations, conversationsLoaded, users, currentUser?.id]);
 
   const activeConversation =
     unifiedConversations.find(
@@ -180,18 +193,65 @@ export const ChatPage = () => {
     setInputText("");
   };
 
+  const handleStartConversation = async (targetUser) => {
+    if (!currentUser?.id || !targetUser?.id || startingUserId) return;
+    setChatError("");
+    setStartingUserId(targetUser.id);
+    try {
+      const convId = await getOrCreateConversationWithUser(
+        currentUser.id,
+        targetUser,
+      );
+      if (convId) {
+        setActiveConversationId(convId);
+        setSearchTerm("");
+        setShowNewChat(false);
+      }
+    } catch (err) {
+      setChatError(
+        err?.message || "Não foi possível iniciar a conversa. Tente novamente.",
+      );
+    } finally {
+      setStartingUserId(null);
+    }
+  };
+
+  const normalizedSearch = searchTerm.trim().replace(/^@/, "").toLowerCase();
+
+  const existingOtherIds = React.useMemo(() => {
+    const ids = new Set();
+    for (const conv of unifiedConversations) {
+      const otherId = conv.otherUser?.id;
+      if (otherId) ids.add(otherId);
+    }
+    return ids;
+  }, [unifiedConversations]);
+
   const filteredConversations = unifiedConversations.filter((conv) => {
     const other = conv.otherUser || getOtherParticipant(conv);
-    const search = searchTerm.trim().toLowerCase();
-    if (!search) return true;
+    if (!normalizedSearch) return true;
     const nameMatch = other?.name
-      ? other.name.toLowerCase().includes(search)
+      ? other.name.toLowerCase().includes(normalizedSearch)
       : false;
     const usernameMatch = other?.username
-      ? other.username.toLowerCase().includes(search)
+      ? other.username.toLowerCase().includes(normalizedSearch)
       : false;
     return nameMatch || usernameMatch;
   });
+
+  const matchingNewUsers = React.useMemo(() => {
+    if (!currentUser?.id) return [];
+    if (!showNewChat && !normalizedSearch) return [];
+    return users.filter((u) => {
+      if (!u?.id || u.id === currentUser.id || existingOtherIds.has(u.id)) {
+        return false;
+      }
+      if (!normalizedSearch) return true;
+      const nameMatch = u.name?.toLowerCase().includes(normalizedSearch);
+      const usernameMatch = u.username?.toLowerCase().includes(normalizedSearch);
+      return Boolean(nameMatch || usernameMatch);
+    });
+  }, [users, currentUser?.id, existingOtherIds, normalizedSearch, showNewChat]);
 
   return (
     <div className="fixed inset-x-0 top-14 sm:top-16 bottom-16 sm:bottom-20 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#F8E9ED]">
@@ -213,6 +273,26 @@ export const ChatPage = () => {
                   Mensagens
                 </h1>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showNewChat;
+                  setShowNewChat(next);
+                  if (next) {
+                    setTimeout(() => searchInputRef.current?.focus(), 0);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition-all ${
+                  showNewChat
+                    ? "bg-[#B94F70] text-white shadow-xs"
+                    : "bg-[#F6DDE5] text-[#B94F70] hover:bg-[#E8CCD4]"
+                }`}
+                title={showNewChat ? "Fechar lista de pessoas" : "Iniciar nova conversa"}
+              >
+                {showNewChat ? <X size={13} /> : <Plus size={13} />}
+                <span>{showNewChat ? "Fechar" : "Nova"}</span>
+              </button>
             </div>
 
             {/* Search Box */}
@@ -222,22 +302,78 @@ export const ChatPage = () => {
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#B94F70]"
               />
               <input
+                ref={searchInputRef}
                 type="text"
-                placeholder="Buscar conversa..."
+                placeholder="Buscar conversa ou pessoa (@usuario)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-white text-xs rounded-full border border-[#E8CCD4] text-[#251D20] placeholder-[#715B62] focus:outline-none focus:ring-2 focus:ring-[#B94F70]/50 shadow-2xs transition-all"
+                className="w-full pl-9 pr-8 py-2 bg-white text-xs rounded-full border border-[#E8CCD4] text-[#251D20] placeholder-[#715B62] focus:outline-none focus:ring-2 focus:ring-[#B94F70]/50 shadow-2xs transition-all"
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Limpar busca"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#715B62] hover:text-[#B94F70]"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
+
+            {chatError && (
+              <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600">
+                {chatError}
+              </p>
+            )}
           </div>
 
-          {/* Conversations Items: Dedicated Internal Scrollbar on Left */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 space-y-1.5 divide-y divide-[#F6DDE5]">
-            {filteredConversations.length === 0 ? (
+          {/* Conversations & People Items: Dedicated Internal Scrollbar on Left */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+            {matchingNewUsers.length > 0 && (
+              <div className="pb-2 mb-2 border-b border-[#E8CCD4] space-y-1">
+                <p className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#B94F70]">
+                  Iniciar nova conversa ({matchingNewUsers.length})
+                </p>
+                {matchingNewUsers.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    disabled={startingUserId === person.id}
+                    onClick={() => handleStartConversation(person)}
+                    className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/80 hover:bg-[#F6DDE5] text-[#251D20] transition-all text-left disabled:opacity-60"
+                  >
+                    <Avatar
+                      src={person.avatar}
+                      alt={person.name || "Usuária"}
+                      size="md"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold truncate">
+                          {person.name}
+                        </span>
+                        <span className="shrink-0 text-[10px] font-bold text-[#B94F70] bg-[#F6DDE5] px-2 py-0.5 rounded-full">
+                          {startingUserId === person.id ? "Abrindo..." : "Conversar"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#715B62] truncate">
+                        @{person.username}
+                        {person.role === "creator" ? " • Professora" : ""}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filteredConversations.length === 0 && matchingNewUsers.length === 0 ? (
               <div className="p-8 text-center text-[#715B62] space-y-2">
                 <MessageCircle size={32} className="mx-auto text-[#D98CA1]" />
                 <p className="text-xs font-semibold">
-                  Nenhuma conversa encontrada
+                  {showNewChat
+                    ? "Você já tem conversas com todas as pessoas encontradas"
+                    : "Nenhuma conversa ou pessoa encontrada"}
                 </p>
               </div>
             ) : (
@@ -390,35 +526,45 @@ export const ChatPage = () => {
                   </span>
                 </div>
 
-                {activeConversation.messages.map((msg) => {
-                  const isMe = msg.senderId === currentUser.id;
+                {activeConversation.messages.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-[#715B62]">
+                    Envie a primeira mensagem abaixo para iniciar a conversa com{" "}
+                    <span className="font-bold text-[#251D20]">
+                      {activeOtherUser?.name || "esta pessoa"}
+                    </span>
+                    .
+                  </div>
+                ) : (
+                  activeConversation.messages.map((msg) => {
+                    const isMe = msg.senderId === currentUser.id;
 
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${isMe ? "items-end" : "items-start"} max-w-[85%] sm:max-w-[70%] ${
-                        isMe ? "ml-auto" : "mr-auto"
-                      }`}
-                    >
+                    return (
                       <div
-                        className={`p-3.5 px-4 text-xs sm:text-sm leading-relaxed shadow-xs ${
-                          isMe
-                            ? "bg-[#B94F70] text-white rounded-2xl rounded-br-xs font-medium shadow-sm"
-                            : "bg-white text-[#251D20] border border-[#E8CCD4] rounded-2xl rounded-bl-xs font-normal"
+                        key={msg.id}
+                        className={`flex flex-col ${isMe ? "items-end" : "items-start"} max-w-[85%] sm:max-w-[70%] ${
+                          isMe ? "ml-auto" : "mr-auto"
                         }`}
                       >
-                        {msg.text}
-                      </div>
+                        <div
+                          className={`p-3.5 px-4 text-xs sm:text-sm leading-relaxed shadow-xs ${
+                            isMe
+                              ? "bg-[#B94F70] text-white rounded-2xl rounded-br-xs font-medium shadow-sm"
+                              : "bg-white text-[#251D20] border border-[#E8CCD4] rounded-2xl rounded-bl-xs font-normal"
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
 
-                      <div className="flex items-center gap-1 mt-1 text-[10px] text-[#715B62] px-1">
-                        <span>{msg.timestamp}</span>
-                        {isMe && (
-                          <CheckCheck size={12} className="text-[#B94F70]" />
-                        )}
+                        <div className="flex items-center gap-1 mt-1 text-[10px] text-[#715B62] px-1">
+                          <span>{msg.timestamp}</span>
+                          {isMe && (
+                            <CheckCheck size={12} className="text-[#B94F70]" />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -454,10 +600,21 @@ export const ChatPage = () => {
                   Suas Conversas no Fio a Fio
                 </h3>
                 <p className="text-xs text-[#715B62]">
-                  Selecione uma pessoa ao lado para conversar sobre receitas,
-                  fios e tirar dúvidas.
+                  Selecione uma conversa ou clique em &ldquo;Nova&rdquo; ao lado para buscar alguém e começar a conversar.
                 </p>
               </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setShowNewChat(true);
+                  setTimeout(() => searchInputRef.current?.focus(), 0);
+                }}
+                className="rounded-full text-xs font-bold"
+              >
+                <Plus size={14} />
+                <span>Iniciar nova conversa</span>
+              </Button>
             </div>
           )}
         </div>

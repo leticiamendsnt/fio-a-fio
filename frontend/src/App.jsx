@@ -85,7 +85,14 @@ export function App() {
                 }
               />
               <Route path="pesquisa" element={<SearchPage />} />
-              <Route path="chat" element={<ChatPage />} />
+              <Route
+                path="chat"
+                element={
+                  <ProtectedRoute>
+                    <ChatPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Learning */}
               <Route path="materiais" element={<MaterialsCatalogPage />} />

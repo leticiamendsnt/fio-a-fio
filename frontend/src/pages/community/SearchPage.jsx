@@ -7,9 +7,11 @@ import { Button } from '../../components/ui/Button';
 import { VideoCard } from '../../components/learning/VideoCard';
 import { getUsers, getVideoLessons, getPosts } from '../../services/api';
 import { useApiData } from '../../hooks/useApiData';
-import { Users, Video, FileText, UserPlus, UserCheck } from 'lucide-react';
+import { useRole } from '../../context/RoleContext';
+import { Users, Video, FileText, UserPlus, UserCheck, MessageCircle } from 'lucide-react';
 
 export const SearchPage = () => {
+  const { currentUser } = useRole();
   const { data: users = [] } = useApiData('users', getUsers);
   const { data: videos = [] } = useApiData('videoLessons', getVideoLessons);
   const { data: posts = [] } = useApiData('posts', getPosts);
@@ -88,11 +90,21 @@ export const SearchPage = () => {
                         )}
                       </div>
                     </Link>
-                    <Link to={`/perfil?user=${u.username}`}>
-                      <Button variant="outline" size="sm" className="rounded-full text-xs">
-                        Ver Perfil
-                      </Button>
-                    </Link>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {u.id !== currentUser?.id && (
+                        <Link to={`/chat?userId=${u.id}`} title={`Enviar mensagem para ${u.name}`}>
+                          <Button variant="ghost" size="sm" className="rounded-full text-xs text-[#B94F70] hover:bg-[#F6DDE5] px-2.5">
+                            <MessageCircle size={14} />
+                            <span className="hidden sm:inline">Mensagem</span>
+                          </Button>
+                        </Link>
+                      )}
+                      <Link to={`/perfil?user=${u.username}`}>
+                        <Button variant="outline" size="sm" className="rounded-full text-xs">
+                          Ver Perfil
+                        </Button>
+                      </Link>
+                    </div>
                   </CardBody>
                 </Card>
               ))}

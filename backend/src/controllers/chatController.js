@@ -17,10 +17,20 @@ export const getConversations = async (req, res, next) => {
 export const createConversation = async (req, res, next) => {
   try {
     const data = { ...req.body };
-    // Se já existir conversa entre os mesmos participantes, reutiliza a existente
-    if (Array.isArray(data.participantIds) && data.participantIds.length >= 2) {
+    if (Array.isArray(data.participantIds)) {
+      const uniqueParticipants = [...new Set(data.participantIds.filter(Boolean))];
+      data.participantIds = uniqueParticipants;
+
+      if (uniqueParticipants.length < 2) {
+        return res.status(400).json({
+          error: 'Erro de validação',
+          message: 'Uma conversa precisa de pelo menos 2 participantes distintos.'
+        });
+      }
+
+      // Reutiliza conversa existente somente se possuir exatamente os mesmos participantes
       const existing = await Conversation.findOne({
-        participantIds: { $all: data.participantIds }
+        participantIds: { $all: uniqueParticipants, $size: uniqueParticipants.length }
       }).exec();
       if (existing) {
         return res.status(200).json(existing.toJSON());
