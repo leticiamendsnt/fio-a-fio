@@ -104,7 +104,7 @@ Dos 19 pacotes do M2, 5 atendem. "Atende" significa que o critério foi observad
 Pelo pacote 1.7.6, as pendências abaixo ficam registradas como **trabalho futuro, sem dono neste projeto**. A lista completa está no SR4, seção 8.
 
 - **Defeitos do protótipo.** Os 20 pontos do [feedback para a PSW](../3-status-reports/status-report-4/status-report-4.md#33-feedback-para-a-equipe-de-desenvolvimento) (SR4, seção 3.3), a começar pela recusa de pagamento na API, pelo preço definido no servidor e pelo controle de acesso (F-01 a F-08). Foram repassados à equipe de desenvolvimento, e as correções ficam a critério da PSW, dentro da disciplina dela.
-- **Casos de uso fora do recorte.** Parte deles já tem código fora da linha de base (MUD-02 a MUD-05, MUD-07 a MUD-09), sem aceite nem testes.
+- **Casos de uso fora do recorte.** Parte deles já tem código fora da linha de base (MUD-02 a MUD-05, MUD-08 a MUD-09), sem aceite nem testes.
 - **Pagamento real, hospedagem de vídeo, segurança e autenticação.**
 - **Obrigações legais (LGPD).** Base legal, privacidade, exclusão de dados, retirada dos dados de teste, termos de uso e direitos sobre as aulas.
 - **Validação com crocheteiras e criadoras.** Não ocorreu, por depender de autorização do patrocinador.
