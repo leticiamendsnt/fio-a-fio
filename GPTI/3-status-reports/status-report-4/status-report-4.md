@@ -73,7 +73,7 @@ O critério de cor é o mesmo do SR2 (seção 2).
 | **Prazo** | 🔴 **Vermelho** | O M2 venceu em 10/11. O código chegou à `develop` em 01/12, 21 dias depois do M2 e um dia depois da data de aceite. Não houve demonstração. | O caminho crítico começou um mês atrasado (D11 em 13/11, contra 13/10). |
 | **Custo** | 🟡 **Amarelo** | **Estimado:** CR de 228,3 h contra uma linha de base de atividades de 270 h. IDC total 0,83 e IDC da PSW 0,61 (seção 5). | Gastou-se menos que o orçamento porque se entregou menos que o planejado. O IDC abaixo de 0,9 mostra que cada hora rendeu menos que o previsto. Fica em amarelo, e não em vermelho, porque não houve estouro de orçamento nem uso de reserva gerencial. O número é estimativa. |
 | **Partes interessadas e comunicação** | 🟡 **Amarelo** | A folha de decisão foi entregue em 16/11 e ficou sem resposta (informado pelo grupo). A PSW avisou do impedimento e voltou a entregar; a GPTI entregou todos os relatórios. | A estratégia trocada no SR3 chegou ao patrocinador, mas não produziu decisão. |
-| **Riscos** | 🔴 **Vermelho** | 7 dos 10 riscos do plano ocorreram, e os 3 riscos novos do SR3 também (seção 6). | A contingência não foi lançada com o nome do risco em nenhum momento. |
+| **Riscos** | 🔴 **Vermelho** | 8 dos 10 riscos do plano ocorreram, um ocorreu em parte e os 3 riscos novos do SR3 ocorreram todos (seção 6). | A contingência não foi lançada com o nome do risco em nenhum momento. |
 | **Geral** | 🔴 **Encerramento com limitações** | — | O projeto termina pelo critério do termo, com a lista do que não passou. |
 
 ### 2.2 A decisão de encerramento
