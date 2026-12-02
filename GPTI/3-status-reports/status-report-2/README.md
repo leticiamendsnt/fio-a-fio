@@ -25,7 +25,7 @@ No Status Report 1 (26/10), GPTI e PSW combinaram anotar as horas de cada pessoa
 
 O professor pede o **custo real (CR)**, ou seja, as horas gastas, para calcular o índice de custo (IDC) e a previsão de término (ENT e EPT). Sem o apontamento da PSW, consideraram-se dois cenários de análise:
 
-1. **Cenário Principal (Reprodutível pela Regra Direta — 97,5 h):** Aplica as referências de esforço diretamente aos entregáveis do repositório no commit `9e857eb`, sem aplicar frações redutoras duplas.
+1. **Cenário Principal (Reprodutível pela Regra Direta — 68 h):** Aplica as referências de esforço diretamente aos entregáveis do repositório no commit `9e857eb`, sem aplicar frações redutoras duplas.
 2. **Cenário em Validação com a PSW (68 h):** Reavaliação refinada com a PSW, ajustando o tempo efetivo de cada tela/módulo observado no repositório.
 
 Regras adotadas na reconstituição:
@@ -38,9 +38,9 @@ Regras adotadas na reconstituição:
 | Grandeza | O que representa | Valor / Impacto |
 |---|---|---|
 | **Capacidade Restante da PSW** | Limite nominal de horas da PSW até o M2 (2 pessoas × 4,5 h × 2 semanas) | **18 h** (teto máximo de 20 h a 5 h/semana) |
-| **Horas Restantes na Opção C** | Esforço necessário para concluir os aceites do M1 na Opção C | **17 h de PSW** (+ 3,75 h de apoio técnico da GPTI) |
+| **Horas Restantes na Opção C** | Esforço necessário para concluir os aceites do M1 na Opção C | **18,5 h de PSW** (+ 3,75 h de apoio técnico da GPTI) |
 | **Reestimativa da PSW** | Estimativa informada pela PSW para passar nos critérios pendentes | **20 h** (cabe apenas no teto de 5 h/semana) |
-| **Déficit para a Linha de Base** | Horas faltantes para o escopo completo do M2 (backend + integração) | **80,25 h a 86,8 h** (inviável no prazo) |
+| **Déficit para a Linha de Base** | Horas faltantes para o escopo completo do M2 (backend + integração) | **91 h a 121 h** (inviável no prazo) |
 
 ---
 
