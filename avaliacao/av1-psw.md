@@ -8,7 +8,7 @@ A nota de cada aluno é a parte comum do grupo mais a qualidade individual. Quem
 | --- | ---: |
 | Maria Clara Mousinho de Salles | 83 |
 | Letícia Mendonça dos Santos | 81 |
-| Kauã Di Franco de Andrade Monteiro | 43 |
+| Kauã Di Franco de Andrade Monteiro | 0 |
 
 ## Parte comum — 43/60
 
@@ -48,6 +48,6 @@ Desconto na parte individual:
 
 A aula criada, a alteração de preço e a compra da Ana passaram por `frontend/src/services/api.js`, que só segue em frente quando a resposta vem com sucesso. O catálogo do criador mostrou a aula nova.
 
-## Kauã Di Franco de Andrade Monteiro — 43
+## Kauã Di Franco de Andrade Monteiro — 0
 
-Não há commit, e-mail nem arquivo com o nome dele no repositório. O grupo oficial e o plano de GPTI incluem o nome dele na equipe de PSW. A nota é a parte comum do grupo, 43 pontos. Sem commit, não há parte individual a avaliar.
+Não há commit, e-mail nem arquivo com o nome dele no repositório. O grupo oficial e o plano de GPTI incluem o nome dele na equipe de PSW. Em 11/12 o grupo informou que ele não participou do projeto, nem na AV1 nem na AV2, e o repositório confirma isso: não há nenhuma contribuição dele. Sem participação no trabalho, a parte comum do grupo não se aplica a ele, e a nota é 0.
