@@ -12,6 +12,7 @@ import { conversationRouter, messageRouter } from './chatRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import { getSalesSummary } from '../controllers/saleController.js';
 import { getAdminDashboard } from '../controllers/adminController.js';
+import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 
 export const setupRoutes = (app) => {
   // Rotas de Autenticação
@@ -45,8 +46,8 @@ export const setupRoutes = (app) => {
   app.use('/api/sales', saleRoutes);
 
   // Endpoints especiais legados do JSON Server
-  app.get('/salesSummary', getSalesSummary);
-  app.get('/api/salesSummary', getSalesSummary);
+  app.get('/salesSummary', requireAuth, requireRole('creator', 'admin'), getSalesSummary);
+  app.get('/api/salesSummary', requireAuth, requireRole('creator', 'admin'), getSalesSummary);
 
   app.use('/conversations', conversationRouter);
   app.use('/api/conversations', conversationRouter);
@@ -54,8 +55,8 @@ export const setupRoutes = (app) => {
   app.use('/messages', messageRouter);
   app.use('/api/messages', messageRouter);
 
-  app.get('/adminDashboard', getAdminDashboard);
-  app.get('/api/adminDashboard', getAdminDashboard);
+  app.get('/adminDashboard', requireAuth, requireRole('admin'), getAdminDashboard);
+  app.get('/api/adminDashboard', requireAuth, requireRole('admin'), getAdminDashboard);
   app.use('/admin', adminRoutes);
   app.use('/api/admin', adminRoutes);
 

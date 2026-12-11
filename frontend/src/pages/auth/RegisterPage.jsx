@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +29,8 @@ export const RegisterPage = () => {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -65,14 +67,32 @@ export const RegisterPage = () => {
       setTimeout(() => navigate('/feed'), 800);
     },
     onError: (createError) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setError(createError.message || 'Não foi possível criar a conta.');
     },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError('');
     setMessage('');
-    registerMutation.mutate(data);
+    try {
+      await registerMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || registerMutation.isPending) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   return (
@@ -100,7 +120,7 @@ export const RegisterPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="Nome Completo"
               icon={User}
@@ -151,11 +171,11 @@ export const RegisterPage = () => {
               variant="primary"
               fullWidth
               size="lg"
-              disabled={registerMutation.isPending}
+              disabled={isSubmitting || registerMutation.isPending}
               className="bg-[#B94F70] text-white"
             >
               <UserPlus size={18} />
-              {registerMutation.isPending ? 'Criando conta...' : 'Concluir Cadastro'}
+              {isSubmitting || registerMutation.isPending ? 'Criando conta...' : 'Concluir Cadastro'}
             </Button>
           </form>
 

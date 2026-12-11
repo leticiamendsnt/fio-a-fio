@@ -1,5 +1,5 @@
 import { Material } from '../models/Material.js';
-import { findByIdOrCustomId, updateByIdOrCustomId, deleteByIdOrCustomId, generateId } from '../utils/helpers.js';
+import { findByIdOrCustomId, generateId } from '../utils/helpers.js';
 
 export const getMaterials = async (req, res, next) => {
   try {
@@ -43,10 +43,12 @@ export const getMaterialById = async (req, res, next) => {
 export const createMaterial = async (req, res, next) => {
   try {
     const data = { ...req.body };
-    if (!data.id) {
-      data.id = generateId('mat');
-    }
-    const material = new Material(data);
+    const material = new Material({
+      ...data,
+      id: generateId('mat'),
+      authorId: req.user.id,
+      author: req.user.name
+    });
     await material.save();
     res.status(201).json(material.toJSON());
   } catch (error) {
@@ -56,11 +58,29 @@ export const createMaterial = async (req, res, next) => {
 
 export const updateMaterial = async (req, res, next) => {
   try {
-    const updated = await updateByIdOrCustomId(Material, req.params.id, req.body, { new: true, runValidators: true });
-    if (!updated) {
+    const material = await findByIdOrCustomId(Material, req.params.id);
+    if (!material) {
       return res.status(404).json({ error: 'Material não encontrado' });
     }
-    res.status(200).json(updated.toJSON());
+
+    const isOwner = Boolean(material.authorId && material.authorId === req.user.id);
+    if (!isOwner && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Acesso negado',
+        message: 'Você não tem permissão para alterar este material.'
+      });
+    }
+
+    const { title, description, category, type, thumbnail, downloadUrl } = req.body;
+    if (title !== undefined) material.title = title;
+    if (description !== undefined) material.description = description;
+    if (category !== undefined) material.category = category;
+    if (type !== undefined) material.type = type;
+    if (thumbnail !== undefined) material.thumbnail = thumbnail;
+    if (downloadUrl !== undefined) material.downloadUrl = downloadUrl;
+
+    await material.save();
+    res.status(200).json(material.toJSON());
   } catch (error) {
     next(error);
   }
@@ -68,10 +88,20 @@ export const updateMaterial = async (req, res, next) => {
 
 export const deleteMaterial = async (req, res, next) => {
   try {
-    const deleted = await deleteByIdOrCustomId(Material, req.params.id);
-    if (!deleted) {
+    const material = await findByIdOrCustomId(Material, req.params.id);
+    if (!material) {
       return res.status(404).json({ error: 'Material não encontrado' });
     }
+
+    const isOwner = Boolean(material.authorId && material.authorId === req.user.id);
+    if (!isOwner && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Acesso negado',
+        message: 'Você não tem permissão para excluir este material.'
+      });
+    }
+
+    await material.deleteOne();
     res.status(200).json({ message: 'Material removido com sucesso', id: req.params.id });
   } catch (error) {
     next(error);

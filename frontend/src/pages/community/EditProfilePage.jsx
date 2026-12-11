@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link, Navigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRole } from '../../context/RoleContext';
@@ -13,10 +13,7 @@ export const EditProfilePage = () => {
   const [searchParams] = useSearchParams();
   const { currentUser, currentRole, updateCurrentRole, selectUser } = useRole();
   const queryClient = useQueryClient();
-
-  if (currentRole === 'guest' || !currentUser?.id) {
-    return <Navigate to="/login" replace />;
-  }
+  const isGuest = currentRole === 'guest' || !currentUser?.id;
 
   const [name, setName] = useState(currentUser.name || '');
   const [bio, setBio] = useState(currentUser.bio || '');
@@ -25,6 +22,8 @@ export const EditProfilePage = () => {
   const [selectedRole, setSelectedRole] = useState(currentRole === 'guest' ? 'user' : currentRole);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const isFocusRole = searchParams.get('focus') === 'role';
 
@@ -48,16 +47,22 @@ export const EditProfilePage = () => {
       return await updateRecord('users', currentUser.id, updatedData);
     },
     onSuccess: async (updatedUser) => {
+      queryClient.setQueryData(['authMe'], updatedUser);
       queryClient.setQueryData(['users'], (users = []) =>
         users.map((user) => (user.id === updatedUser.id ? updatedUser : user))
       );
-      await queryClient.invalidateQueries({ queryKey: ['users'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['authMe'] }),
+        queryClient.invalidateQueries({ queryKey: ['users'] }),
+      ]);
       if (selectedRole !== currentRole) updateCurrentRole(selectedRole);
       setMessage('Perfil e tipo de conta atualizados com sucesso!');
       setTimeout(() => navigate(selectedRole === 'creator' ? '/criador/videoaulas' : '/perfil'), 800);
     },
     onError: (saveError) => {
-      setError(saveError.message || 'Não foi possível salvar o perfil. Verifique se o JSON Server está ativo.');
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      setError(saveError.message || 'Não foi possível salvar o perfil. Verifique se o servidor está ativo.');
     },
   });
 
@@ -76,20 +81,32 @@ export const EditProfilePage = () => {
     },
   });
 
-  const handleSubmit = (e) => {
+  if (isGuest) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting || updateProfileMutation.isPending) return;
     if (!currentUser.id) {
       setError('Não foi possível identificar a conta atual.');
       return;
     }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
     setError('');
-    updateProfileMutation.mutate({
-      name,
-      bio,
-      location,
-      avatar: avatarUrl,
-      role: selectedRole,
-    });
+    try {
+      await updateProfileMutation.mutateAsync({
+        name,
+        bio,
+        location,
+        avatar: avatarUrl,
+        role: selectedRole,
+      });
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -234,10 +251,10 @@ export const EditProfilePage = () => {
               variant="primary"
               fullWidth
               size="lg"
-              disabled={updateProfileMutation.isPending}
+              disabled={isSubmitting || updateProfileMutation.isPending}
               className="bg-[#B94F70] hover:bg-[#963B58] text-white font-black"
             >
-              {updateProfileMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
+              {isSubmitting || updateProfileMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
             </Button>
           </form>
         </CardBody>

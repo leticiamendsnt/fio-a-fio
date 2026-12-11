@@ -1,7 +1,16 @@
 import { VideoLesson } from '../models/VideoLesson.js';
 import { User } from '../models/User.js';
 import { Review } from '../models/Review.js';
-import { findByIdOrCustomId, updateByIdOrCustomId, deleteByIdOrCustomId, generateId } from '../utils/helpers.js';
+import { findByIdOrCustomId, generateId } from '../utils/helpers.js';
+
+const buildSafeCreator = (creatorDoc, fallbackBio) => ({
+  id: creatorDoc?.id || null,
+  name: creatorDoc?.name || 'Professora Fio a Fio',
+  username: creatorDoc?.username || 'professora',
+  avatar: creatorDoc?.avatar || '',
+  bio: fallbackBio || creatorDoc?.bio || '',
+  verifiedCreator: Boolean(creatorDoc?.verifiedCreator)
+});
 
 export const getVideoLessons = async (req, res, next) => {
   try {
@@ -29,7 +38,17 @@ export const getVideoLessons = async (req, res, next) => {
     }
 
     const lessons = await VideoLesson.find(filter).sort({ createdAt: -1 }).exec();
-    res.status(200).json(lessons.map(v => v.toJSON()));
+    const creatorIds = [...new Set(lessons.map((v) => v.creatorId).filter(Boolean))];
+    const creators = creatorIds.length ? await User.find({ id: { $in: creatorIds } }).exec() : [];
+    const creatorById = new Map(creators.map((u) => [u.id, u]));
+
+    const enriched = lessons.map((v) => {
+      const json = v.toJSON();
+      json.creator = buildSafeCreator(creatorById.get(v.creatorId), v.creatorBio);
+      return json;
+    });
+
+    res.status(200).json(enriched);
   } catch (error) {
     next(error);
   }
@@ -41,7 +60,10 @@ export const getVideoLessonById = async (req, res, next) => {
     if (!lesson) {
       return res.status(404).json({ error: 'Vídeo-aula não encontrada' });
     }
-    res.status(200).json(lesson.toJSON());
+    const creatorDoc = await findByIdOrCustomId(User, lesson.creatorId);
+    const json = lesson.toJSON();
+    json.creator = buildSafeCreator(creatorDoc, lesson.creatorBio);
+    res.status(200).json(json);
   } catch (error) {
     next(error);
   }
@@ -50,23 +72,24 @@ export const getVideoLessonById = async (req, res, next) => {
 export const createVideoLesson = async (req, res, next) => {
   try {
     const data = { ...req.body };
-    if (!data.id) {
-      data.id = generateId('aula');
-    }
+    const creator = req.user;
 
-    const creatorId = data.creatorId || req.user?.id || 'usr-2';
-    data.creatorId = creatorId;
+    const lesson = new VideoLesson({
+      ...data,
+      id: generateId('aula'),
+      creatorId: creator.id,
+      creatorBio: data.creatorBio || creator.bio || '',
+      rating: 5.0,
+      reviewsCount: 0,
+      studentsCount: 0,
+      isActive: true,
+      moderationStatus: 'approved'
+    });
 
-    if (!data.creatorBio) {
-      const creator = await findByIdOrCustomId(User, creatorId);
-      if (creator) {
-        data.creatorBio = creator.bio;
-      }
-    }
-
-    const lesson = new VideoLesson(data);
     await lesson.save();
-    res.status(201).json(lesson.toJSON());
+    const json = lesson.toJSON();
+    json.creator = buildSafeCreator(creator, lesson.creatorBio);
+    res.status(201).json(json);
   } catch (error) {
     next(error);
   }
@@ -74,11 +97,67 @@ export const createVideoLesson = async (req, res, next) => {
 
 export const updateVideoLesson = async (req, res, next) => {
   try {
-    const updated = await updateByIdOrCustomId(VideoLesson, req.params.id, req.body, { new: true, runValidators: true });
-    if (!updated) {
+    const lesson = await findByIdOrCustomId(VideoLesson, req.params.id);
+    if (!lesson) {
       return res.status(404).json({ error: 'Vídeo-aula não encontrada' });
     }
-    res.status(200).json(updated.toJSON());
+
+    const isAdmin = req.user.role === 'admin';
+    const isOwner = lesson.creatorId === req.user.id;
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        error: 'Acesso negado',
+        message: 'Você não tem permissão para alterar a vídeo-aula de outra criadora.'
+      });
+    }
+
+    const {
+      title,
+      subtitle,
+      category,
+      price,
+      level,
+      duration,
+      description,
+      thumbnail,
+      videoUrl,
+      requirements,
+      whatYouWillLearn,
+      modules,
+      isActive,
+      moderationStatus,
+      moderatedAt
+    } = req.body;
+
+    if (!isAdmin && (moderationStatus !== undefined || moderatedAt !== undefined || isActive !== undefined)) {
+      return res.status(403).json({
+        error: 'Acesso negado',
+        message: 'Apenas administradores podem alterar o status de moderação ou ativação da aula.'
+      });
+    }
+
+    if (title !== undefined) lesson.title = title;
+    if (subtitle !== undefined) lesson.subtitle = subtitle;
+    if (category !== undefined) lesson.category = category;
+    if (price !== undefined) lesson.price = price;
+    if (level !== undefined) lesson.level = level;
+    if (duration !== undefined) lesson.duration = duration;
+    if (description !== undefined) lesson.description = description;
+    if (thumbnail !== undefined) lesson.thumbnail = thumbnail;
+    if (videoUrl !== undefined) lesson.videoUrl = videoUrl;
+    if (requirements !== undefined) lesson.requirements = requirements;
+    if (whatYouWillLearn !== undefined) lesson.whatYouWillLearn = whatYouWillLearn;
+    if (modules !== undefined) lesson.modules = modules;
+
+    if (isAdmin) {
+      if (isActive !== undefined) lesson.isActive = isActive;
+      if (moderationStatus !== undefined) lesson.moderationStatus = moderationStatus;
+      if (moderatedAt !== undefined) lesson.moderatedAt = moderatedAt;
+    }
+
+    await lesson.save();
+    res.status(200).json(lesson.toJSON());
   } catch (error) {
     next(error);
   }
@@ -86,10 +165,19 @@ export const updateVideoLesson = async (req, res, next) => {
 
 export const deleteVideoLesson = async (req, res, next) => {
   try {
-    const deleted = await deleteByIdOrCustomId(VideoLesson, req.params.id);
-    if (!deleted) {
+    const lesson = await findByIdOrCustomId(VideoLesson, req.params.id);
+    if (!lesson) {
       return res.status(404).json({ error: 'Vídeo-aula não encontrada' });
     }
+
+    if (lesson.creatorId !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Acesso negado',
+        message: 'Você não tem permissão para excluir a vídeo-aula de outra criadora.'
+      });
+    }
+
+    await lesson.deleteOne();
     res.status(200).json({ message: 'Vídeo-aula removida com sucesso', id: req.params.id });
   } catch (error) {
     next(error);
@@ -107,25 +195,14 @@ export const createLessonReview = async (req, res, next) => {
       return res.status(404).json({ error: 'Vídeo-aula não encontrada' });
     }
 
-    const userId = req.user?.id || req.body.userId || 'usr-1';
-    let userName = req.user?.name || req.body.userName;
-    let userAvatar = req.user?.avatar || req.body.userAvatar;
-
-    if (!userName) {
-      const userDoc = await findByIdOrCustomId(User, userId);
-      if (userDoc) {
-        userName = userDoc.name;
-        userAvatar = userDoc.avatar;
-      }
-    }
-
+    const reviewer = req.user;
     const reviewId = generateId('rev');
     const newReview = new Review({
       id: reviewId,
       lessonId: lesson.id,
-      userId,
-      userName: userName || 'Aluna Fio a Fio',
-      userAvatar: userAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      userId: reviewer.id,
+      userName: reviewer.name || 'Aluna Fio a Fio',
+      userAvatar: reviewer.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
       rating: Number(req.body.rating),
       comment: req.body.comment.trim()
     });

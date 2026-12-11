@@ -8,7 +8,7 @@ import {
   createLessonReview,
   getLessonReviews
 } from '../controllers/videoLessonController.js';
-import { requireAuth, requireRole, optionalAuth } from '../middlewares/authMiddleware.js';
+import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validate.js';
 import { createVideoLessonSchema, updateVideoLessonSchema } from '../schemas/videoLessonSchema.js';
 import { createReviewSchema } from '../schemas/reviewSchema.js';
@@ -24,6 +24,6 @@ router.delete('/:id', requireAuth, requireRole('creator', 'admin'), deleteVideoL
 
 // Rotas de Avaliação (Reviews)
 router.get('/:id/reviews', getLessonReviews);
-router.post('/:id/reviews', optionalAuth, validate(createReviewSchema), createLessonReview);
+router.post('/:id/reviews', requireAuth, validate(createReviewSchema), createLessonReview);
 
 export default router;

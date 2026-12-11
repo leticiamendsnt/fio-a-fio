@@ -31,9 +31,11 @@ export const FeedPage = () => {
             variant="primary"
             size="sm"
             onClick={() => setIsCreatePostOpen(true)}
-            className="shadow-md rounded-full px-4 text-xs font-extrabold bg-[#B94F70] hover:bg-[#963B58]"
+            aria-label="Criar Publicação"
+            className="shadow-md rounded-full px-3.5 sm:px-4 text-xs font-extrabold bg-[#B94F70] hover:bg-[#963B58]"
           >
             <PlusCircle size={16} />
+            <span className="sm:hidden">Publicar</span>
             <span className="hidden sm:inline">Criar Publicação</span>
           </Button>
         )}

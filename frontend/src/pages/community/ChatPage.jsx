@@ -189,7 +189,7 @@ export const ChatPage = () => {
   const handleSend = (e) => {
     e.preventDefault();
     if (!inputText.trim() || !activeConversation) return;
-    sendMessage(activeConversation.id, inputText, currentUser.id);
+    sendMessage(activeConversation.id, inputText);
     setInputText("");
   };
 
@@ -254,7 +254,7 @@ export const ChatPage = () => {
   }, [users, currentUser?.id, existingOtherIds, normalizedSearch, showNewChat]);
 
   return (
-    <div className="fixed inset-x-0 top-14 sm:top-16 bottom-16 sm:bottom-20 z-30 flex items-center justify-center p-3 sm:p-6 bg-[#F8E9ED]">
+    <div className="fixed inset-x-0 top-14 sm:top-16 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center justify-center p-2 sm:p-6 bg-[#F8E9ED]">
       <Card className="w-full max-w-5xl h-full min-h-0 flex overflow-hidden border border-[#E8CCD4] shadow-2xl rounded-2xl sm:rounded-3xl bg-white">
         {/* Left Column: Conversations List with Internal Scrollbar */}
         <div
@@ -459,10 +459,10 @@ export const ChatPage = () => {
             <>
               {/* Thread Header */}
               <div className="p-3.5 px-3 sm:px-6 border-b border-[#E8CCD4] bg-white/95 backdrop-blur-md flex items-center justify-between gap-2 shadow-2xs shrink-0">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   <button
                     onClick={() => setActiveConversationId(null)}
-                    className="md:hidden p-1.5 text-[#251D20] hover:text-[#B94F70] rounded-full hover:bg-[#F6DDE5]"
+                    className="md:hidden p-1.5 text-[#251D20] hover:text-[#B94F70] rounded-full hover:bg-[#F6DDE5] shrink-0"
                     aria-label="Voltar para conversas"
                   >
                     <ArrowLeft size={18} />
@@ -474,18 +474,18 @@ export const ChatPage = () => {
                     size="md"
                   />
 
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <h2 className="font-extrabold text-sm text-[#251D20]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h2 className="font-extrabold text-sm text-[#251D20] truncate">
                         {activeOtherUser?.name || "Conversa"}
                       </h2>
                       {activeOtherUser?.role === "creator" && (
-                        <span className="bg-[#F6DDE5] text-[#B94F70] text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-[#D98CA1]/50">
+                        <span className="shrink-0 bg-[#F6DDE5] text-[#B94F70] text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-[#D98CA1]/50">
                           Professora 🧶
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
                       <p className="text-[11px] text-[#715B62]">
                         @{activeOtherUser?.username || "crocheteira"} • On-line
                       </p>

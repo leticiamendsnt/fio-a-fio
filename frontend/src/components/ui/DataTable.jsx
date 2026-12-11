@@ -23,7 +23,7 @@ export const DataTable = ({
           <div className="p-8 text-center text-xs text-zinc-500">{emptyMessage}</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[600px] text-left text-xs">
               <thead className="bg-rose-50/50 border-b border-rose-100 text-zinc-700 uppercase tracking-wider font-bold">
                 <tr>
                   {columns.map((col, idx) => (

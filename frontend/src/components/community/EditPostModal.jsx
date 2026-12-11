@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -18,6 +18,8 @@ export const EditPostModal = ({ isOpen, onClose, post }) => {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -48,6 +50,8 @@ export const EditPostModal = ({ isOpen, onClose, post }) => {
       if (e.key === 'Escape') onClose();
     };
     if (isOpen) {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       const prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
@@ -76,19 +80,39 @@ export const EditPostModal = ({ isOpen, onClose, post }) => {
       setTimeout(() => {
         setMessage('');
         setError('');
+        submitLockRef.current = false;
+        setIsSubmitting(false);
         onClose();
       }, 700);
     },
-    onError: () => {
-      setError('Não foi possível salvar as alterações. Verifique o servidor local.');
+    onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      setError(err?.message || 'Não foi possível salvar as alterações. Verifique o servidor local.');
     },
   });
 
   if (!isOpen || !post) return null;
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError('');
-    updatePostMutation.mutate(data);
+    try {
+      await updatePostMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || updatePostMutation.isPending) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   return (
@@ -126,7 +150,7 @@ export const EditPostModal = ({ isOpen, onClose, post }) => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="Título da Publicação"
               error={errors.title?.message}
@@ -173,11 +197,11 @@ export const EditPostModal = ({ isOpen, onClose, post }) => {
                 variant="primary"
                 fullWidth
                 size="lg"
-                disabled={updatePostMutation.isPending}
+                disabled={isSubmitting || updatePostMutation.isPending}
                 className="rounded-2xl font-black bg-[#B94F70] hover:bg-[#963B58] text-white shadow-md"
               >
                 <Save size={16} />
-                <span>{updatePostMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}</span>
+                <span>{isSubmitting || updatePostMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}</span>
               </Button>
             </div>
           </form>

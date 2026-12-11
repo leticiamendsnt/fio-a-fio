@@ -75,7 +75,7 @@ export const VideoDetailPage = () => {
               </Link>
 
               {/* Rating & Specs */}
-              <div className="flex items-center gap-6 text-xs text-[#715B62] py-3 border-y border-[#E8CCD4]/60">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs text-[#715B62] py-3 border-y border-[#E8CCD4]/60">
                 <div className="flex items-center gap-1.5 font-bold">
                   <StarRating rating={lesson.rating} size={16} />
                   <span>{lesson.rating} ({lesson.reviewsCount} avaliações)</span>
@@ -112,7 +112,7 @@ export const VideoDetailPage = () => {
 
               {/* Avaliações reais gravadas no MongoDB */}
               <div className="space-y-4 pt-4 border-t border-[#E8CCD4]/60">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold text-sm text-[#251D20] uppercase tracking-wider flex items-center gap-2">
                     <Star size={16} className="text-amber-500 fill-amber-500" />
                     Avaliações das Alunas ({reviews.length})
@@ -132,7 +132,7 @@ export const VideoDetailPage = () => {
                   <div className="space-y-3">
                     {reviews.map((rev) => (
                       <div key={rev.id} className="p-3.5 bg-[#F8E9ED]/40 rounded-2xl border border-[#E8CCD4] space-y-1.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Avatar src={rev.userAvatar} alt={rev.userName} size="xs" />
                             <span className="text-xs font-bold text-[#251D20]">{rev.userName}</span>

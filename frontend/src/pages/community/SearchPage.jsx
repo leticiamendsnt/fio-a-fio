@@ -12,7 +12,7 @@ import { Users, Video, FileText, UserPlus, UserCheck, MessageCircle } from 'luci
 
 export const SearchPage = () => {
   const { currentUser } = useRole();
-  const { data: users = [] } = useApiData('users', getUsers);
+  const { data: users = [] } = useApiData('users', getUsers, { enabled: Boolean(currentUser?.id) });
   const { data: videos = [] } = useApiData('videoLessons', getVideoLessons);
   const { data: posts = [] } = useApiData('posts', getPosts);
   const [query, setQuery] = useState('');
@@ -47,7 +47,7 @@ export const SearchPage = () => {
       </div>
 
       {/* Filter Chips */}
-      <div className="flex gap-2 border-b border-rose-100 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-rose-100 pb-3">
         {[
           { id: 'all', label: 'Tudo' },
           { id: 'users', label: `Usuários (${filteredUsers.length})`, icon: Users },
@@ -77,12 +77,12 @@ export const SearchPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredUsers.map((u) => (
                 <Card key={u.id}>
-                  <CardBody className="p-3 flex items-center justify-between">
-                    <Link to={`/perfil?user=${u.username}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+                  <CardBody className="p-3 flex items-center justify-between gap-2">
+                    <Link to={`/perfil?user=${u.username}`} className="flex items-center gap-3 min-w-0 flex-1 hover:opacity-80 transition-opacity">
                       <Avatar src={u.avatar} alt={u.name} size="md" />
-                      <div>
-                        <p className="font-bold text-xs text-zinc-900">{u.name}</p>
-                        <p className="text-[10px] text-zinc-500">@{u.username}</p>
+                      <div className="min-w-0">
+                        <p className="font-bold text-xs text-zinc-900 truncate">{u.name}</p>
+                        <p className="text-[10px] text-zinc-500 truncate">@{u.username}</p>
                         {u.role === 'creator' && (
                           <span className="text-[9px] font-bold text-[#B94F70] bg-[#F6DDE5] px-1.5 py-0.5 rounded-full">
                             Professora

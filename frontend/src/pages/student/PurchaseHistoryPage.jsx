@@ -84,11 +84,11 @@ export const PurchaseHistoryPage = () => {
                 const isCancelled = p.status === 'Cancelado';
                 return (
                   <div key={p.id} className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-[#F8E9ED]/50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <img src={p.lesson?.thumbnail} alt={p.lesson?.title} className="w-16 h-16 rounded-xl object-cover bg-zinc-900" />
-                      <div>
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                      <img src={p.lesson?.thumbnail} alt={p.lesson?.title} className="w-16 h-16 shrink-0 rounded-xl object-cover bg-zinc-900" />
+                      <div className="min-w-0">
                         <span className="text-[10px] text-zinc-400 font-semibold">ID: #{p.id} • {p.date}</span>
-                        <h3 className="font-bold text-sm text-[#251D20]">{p.lesson?.title}</h3>
+                        <h3 className="font-bold text-sm text-[#251D20] break-words">{p.lesson?.title}</h3>
                         <p className="text-xs text-[#715B62]">Forma de pagamento: {p.paymentMethod}</p>
                       </div>
                     </div>

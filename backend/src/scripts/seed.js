@@ -65,8 +65,11 @@ const seedDatabase = async () => {
     }
 
     if (finalUsers.length) {
-      await User.insertMany(finalUsers);
-      console.log(`[Seed] ✓ ${finalUsers.length} usuários inseridos no MongoDB (incluindo mockados do README.md).`);
+      for (const userData of finalUsers) {
+        const user = new User(userData);
+        await user.save();
+      }
+      console.log(`[Seed] ✓ ${finalUsers.length} usuários inseridos no MongoDB com senha criptografada.`);
     }
 
     if (db.posts?.length) {

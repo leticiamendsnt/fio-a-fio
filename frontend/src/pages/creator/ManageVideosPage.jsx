@@ -42,7 +42,7 @@ export const ManageVideosPage = () => {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-8 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-5 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider text-white mb-2">
             <Sparkles size={14} />
@@ -81,9 +81,9 @@ export const ManageVideosPage = () => {
             <div className="divide-y divide-rose-50">
               {myLessons.map((lesson) => (
                 <div key={lesson.id} className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-rose-50/20 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <img src={lesson.thumbnail} alt={lesson.title} className="w-20 h-16 rounded-xl object-cover bg-zinc-900" />
-                    <div>
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
+                    <img src={lesson.thumbnail} alt={lesson.title} className="w-20 h-16 shrink-0 rounded-xl object-cover bg-zinc-900" />
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge variant="purple" size="sm">{lesson.category}</Badge>
                         <span className="text-xs text-zinc-400">• {lesson.studentsCount || 0} alunos</span>

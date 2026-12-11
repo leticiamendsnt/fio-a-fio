@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { verifyToken } from '../utils/jwt.js';
 
 const clients = new Set();
 
@@ -25,18 +26,21 @@ const createFrame = (text) => {
 };
 
 /**
- * Transmite mensagem para todos os clientes conectados via WebSocket em tempo real.
+ * Transmite mensagem apenas para os participantes autenticados conectados via WebSocket.
  */
-export const broadcastWebSocketMessage = (data) => {
+export const broadcastWebSocketMessage = (data, participantIds = null) => {
   const json = JSON.stringify({ type: 'new_message', message: data });
   const frame = createFrame(json);
   for (const socket of clients) {
     try {
-      if (!socket.destroyed) {
-        socket.write(frame);
-      } else {
+      if (socket.destroyed) {
         clients.delete(socket);
+        continue;
       }
+      if (Array.isArray(participantIds) && !participantIds.includes(socket.userId)) {
+        continue;
+      }
+      socket.write(frame);
     } catch {
       clients.delete(socket);
     }
@@ -44,12 +48,21 @@ export const broadcastWebSocketMessage = (data) => {
 };
 
 /**
- * Servidor WebSocket nativo (RFC 6455) sem dependências externas.
+ * Servidor WebSocket nativo (RFC 6455) autenticado via token JWT.
  */
 export const setupWebSocketServer = (httpServer) => {
   httpServer.on('upgrade', (req, socket) => {
     const url = req.url || '';
     if (!url.startsWith('/ws') && !url.startsWith('/api/ws')) {
+      socket.destroy();
+      return;
+    }
+
+    const parsedUrl = new URL(url, 'http://localhost');
+    const token = parsedUrl.searchParams.get('token');
+    const decoded = token ? verifyToken(token) : null;
+    if (!decoded || !decoded.id) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       socket.destroy();
       return;
     }
@@ -73,6 +86,7 @@ export const setupWebSocketServer = (httpServer) => {
       '\r\n'
     ];
 
+    socket.userId = decoded.id;
     socket.write(responseHeaders.join('\r\n'));
     clients.add(socket);
 
@@ -119,8 +133,9 @@ export const setupWebSocketServer = (httpServer) => {
           const text = payload.toString('utf-8');
           const data = JSON.parse(text);
 
-          if (data.type === 'send_message' && data.message) {
-            broadcastWebSocketMessage(data.message);
+          // Mensagens devem ser persistidas e roteadas pela API REST autenticada
+          if (data.type === 'ping') {
+            socket.write(createFrame(JSON.stringify({ type: 'pong' })));
           }
         }
       } catch {

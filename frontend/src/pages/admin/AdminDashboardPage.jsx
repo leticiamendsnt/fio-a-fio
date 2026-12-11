@@ -67,7 +67,7 @@ export const AdminDashboardPage = () => {
 
         <StatCard
           label="Receita Plataforma (15%)"
-          value={`R$ ${stats.platformRevenueMonth.toFixed(2).replace('.', ',')}`}
+          value={`R$ ${Number(stats.platformRevenueMonth || 0).toFixed(2).replace('.', ',')}`}
           subtext="Faturamento no mês"
           icon={DollarSign}
         />
@@ -87,12 +87,12 @@ export const AdminDashboardPage = () => {
           <CardBody className="p-0">
             <div className="divide-y divide-rose-50">
               {stats.reportedPosts.map((rep) => (
-                <div key={rep.id} className="p-4 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-xs text-zinc-900">{rep.postTitle}</p>
-                    <p className="text-[11px] text-zinc-500">Autor: @{rep.author} • Motivo: <span className="text-red-500 font-semibold">{rep.reason}</span></p>
+                <div key={rep.id} className="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs text-zinc-900 break-words">{rep.postTitle}</p>
+                    <p className="text-[11px] text-zinc-500 break-words">Autor: @{rep.author} • Motivo: <span className="text-red-500 font-semibold">{rep.reason}</span></p>
                   </div>
-                  <Badge variant="amber" size="sm">Em Análise</Badge>
+                  <Badge variant="amber" size="sm" className="shrink-0">{rep.status || 'Em Análise'}</Badge>
                 </div>
               ))}
             </div>
@@ -109,12 +109,12 @@ export const AdminDashboardPage = () => {
           <CardBody className="p-0">
             <div className="divide-y divide-rose-50">
               {recentUsersList.map((usr) => (
-                <div key={usr.id} className="p-4 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-xs text-zinc-900">{usr.name}</p>
-                    <p className="text-[11px] text-zinc-500">@{usr.username || usr.id} • {usr.email} • Perfil: {usr.role}</p>
+                <div key={usr.id} className="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs text-zinc-900 break-words">{usr.name}</p>
+                    <p className="text-[11px] text-zinc-500 break-all">@{usr.username || usr.id} • {usr.email} • Perfil: {usr.role}</p>
                   </div>
-                  <Badge variant="green" size="sm">Ativo</Badge>
+                  <Badge variant="green" size="sm" className="shrink-0">Ativo</Badge>
                 </div>
               ))}
             </div>

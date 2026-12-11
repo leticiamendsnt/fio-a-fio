@@ -25,10 +25,10 @@ export const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full glass-header border-b border-[#E8CCD4] shadow-2xs transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 h-14 sm:h-16">
           {/* Brand Logo - Always links to Initial Page ('/') */}
-          <Link to="/" title="Ir para a Página Inicial">
+          <Link to="/" title="Ir para a Página Inicial" className="shrink-0">
             <Logo size="md" />
           </Link>
 
@@ -166,12 +166,12 @@ export const Navbar = () => {
             </Link>
 
             {!isLogged ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link to="/login">
-                  <Button variant="ghost" size="sm" className="rounded-full text-xs font-bold text-[#B94F70]">Entrar</Button>
+                  <Button variant="ghost" size="sm" className="rounded-full text-[11px] sm:text-xs font-bold text-[#B94F70] px-2.5 sm:px-3">Entrar</Button>
                 </Link>
                 <Link to="/cadastro">
-                  <Button variant="primary" size="sm" className="rounded-full text-xs font-black bg-[#B94F70] text-white">Criar Conta</Button>
+                  <Button variant="primary" size="sm" className="rounded-full text-[11px] sm:text-xs font-black bg-[#B94F70] text-white px-2.5 sm:px-3 whitespace-nowrap">Criar Conta</Button>
                 </Link>
               </div>
             ) : (

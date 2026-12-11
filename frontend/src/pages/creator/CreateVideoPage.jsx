@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +29,8 @@ export const CreateVideoPage = () => {
   const { currentUser } = useRole();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -55,18 +57,12 @@ export const CreateVideoPage = () => {
       return await createRecord('videoLessons', {
         ...lesson,
         price: Number(formData.price),
-        creatorId: currentUser.id,
-        creatorBio: currentUser.bio,
+        creatorBio: currentUser?.bio || '',
         thumbnail: formData.thumbnail || 'https://images.unsplash.com/photo-1619252584172-a83a949b6efd?w=800&auto=format&fit=crop&q=80',
         videoUrl: videoUrl || '',
-        rating: 5.0,
-        reviewsCount: 1,
-        studentsCount: 0,
         requirements: ['Agulha de crochê', 'Fio adequado'],
         whatYouWillLearn: ['Pontos essenciais', 'Confecção completa'],
         modules: [],
-        isActive: true,
-        moderationStatus: 'approved',
       });
     },
     onSuccess: async () => {
@@ -77,14 +73,34 @@ export const CreateVideoPage = () => {
       }, 900);
     },
     onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setError(err.message || 'Erro ao cadastrar a vídeo-aula.');
     },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setMessage('');
     setError('');
-    createLessonMutation.mutate(data);
+    try {
+      await createLessonMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || createLessonMutation.isPending) {
+      return;
+    }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   return (
@@ -115,7 +131,7 @@ export const CreateVideoPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="Título do Curso"
               placeholder="Ex: Manta de Crochê em Ponto Pipoca"
@@ -207,10 +223,10 @@ export const CreateVideoPage = () => {
               variant="primary"
               fullWidth
               size="lg"
-              disabled={createLessonMutation.isPending}
+              disabled={isSubmitting || createLessonMutation.isPending}
             >
               <PlusCircle size={18} />
-              {createLessonMutation.isPending ? 'Cadastrando aula...' : 'Publicar Vídeo-aula'}
+              {isSubmitting || createLessonMutation.isPending ? 'Cadastrando aula...' : 'Publicar Vídeo-aula'}
             </Button>
           </form>
         </CardBody>

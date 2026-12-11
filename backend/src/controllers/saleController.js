@@ -4,7 +4,7 @@ import { generateId } from '../utils/helpers.js';
 
 export const getSales = async (req, res, next) => {
   try {
-    const { creatorId } = req.query;
+    const creatorId = req.user.role === 'admin' ? req.query.creatorId : req.user.id;
     const filter = creatorId ? { creatorId } : {};
     const sales = await Sale.find(filter).sort({ createdAt: -1 }).exec();
     res.status(200).json(sales.map(s => s.toJSON()));
@@ -15,7 +15,7 @@ export const getSales = async (req, res, next) => {
 
 export const getSalesSummary = async (req, res, next) => {
   try {
-    const { creatorId } = req.query;
+    const creatorId = req.user.role === 'admin' ? req.query.creatorId : req.user.id;
     const report = await salesService.getSalesReport(creatorId);
     res.status(200).json({
       totalGrossSales: report.totalGrossSales,
@@ -31,7 +31,7 @@ export const getSalesSummary = async (req, res, next) => {
 
 export const getSalesReport = async (req, res, next) => {
   try {
-    const { creatorId } = req.query;
+    const creatorId = req.user.role === 'admin' ? req.query.creatorId : req.user.id;
     const report = await salesService.getSalesReport(creatorId);
     res.status(200).json(report);
   } catch (error) {

@@ -41,10 +41,9 @@ export const ProfilePage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  if (currentRole === 'guest' || !currentUser?.id) {
-    return <Navigate to="/login" replace />;
-  }
-  const { data: users = [] } = useApiData("users", getUsers);
+  const isGuest = currentRole === 'guest' || !currentUser?.id;
+
+  const { data: users = [] } = useApiData("users", getUsers, { enabled: !isGuest });
   const { data: posts = [] } = useApiData("posts", getPosts);
   const { data: videoLessons = [] } = useApiData(
     "videoLessons",
@@ -92,7 +91,7 @@ export const ProfilePage = () => {
 
   const followMutation = useMutation({
     mutationFn: async () => {
-      return await toggleFollowUser(profileUser.id, currentUser?.id);
+      return await toggleFollowUser(profileUser.id);
     },
     onSuccess: (res) => {
       if (res && typeof res.isFollowing === "boolean") {
@@ -102,6 +101,7 @@ export const ProfilePage = () => {
         setFollowersCount(res.followersCount);
       }
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["authMe"] });
     },
     onError: () => {
       // Reverter estado otimista
@@ -125,6 +125,10 @@ export const ProfilePage = () => {
 
   const [activeTab, setActiveTab] = useState("posts"); // 'posts' | 'videoaulas' | 'saved'
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+
+  if (isGuest) {
+    return <Navigate to="/login" replace />;
+  }
 
   // Filter posts by user: exibe estritamente as postagens do usuário do perfil
   const userPosts = posts.filter((p) => {
@@ -313,8 +317,8 @@ export const ProfilePage = () => {
             </span>
           </div>
 
-          {/* Instagram-Style Statistics Grid (4 Key Metrics) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[#E8CCD4]">
+          {/* Instagram-Style Statistics Grid */}
+          <div className={`grid grid-cols-2 ${profileUser.followingCount > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 pt-4 border-t border-[#E8CCD4]`}>
             <div className="bg-[#F6DDE5] border border-[#E8CCD4] p-3.5 rounded-2xl text-center hover:bg-[#F1DFD8]/60 transition-colors shadow-2xs">
               <span className="block text-2xl font-black text-[#251D20]">
                 {userPosts.length}
@@ -376,7 +380,7 @@ export const ProfilePage = () => {
           }`}
         >
           <Grid size={14} className="shrink-0 sm:h-4 sm:w-4" />
-          <span>Publicações ({userPosts.length})</span>
+          <span className="truncate">Publicações ({userPosts.length})</span>
         </button>
 
         <button
@@ -393,7 +397,7 @@ export const ProfilePage = () => {
           }`}
         >
           <Video size={14} className="shrink-0 sm:h-4 sm:w-4" />
-          <span>Vídeo-aulas ({userVideoLessons.length})</span>
+          <span className="truncate">Vídeo-aulas ({userVideoLessons.length})</span>
         </button>
 
         {isOwnProfile && (
@@ -411,7 +415,7 @@ export const ProfilePage = () => {
             }`}
           >
             <BookMarked size={14} className="shrink-0 sm:h-4 sm:w-4" />
-            <span>Biblioteca</span>
+            <span className="truncate">Biblioteca</span>
           </button>
         )}
       </div>

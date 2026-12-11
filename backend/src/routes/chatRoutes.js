@@ -7,7 +7,7 @@ import {
   createMessage,
   updateMessage
 } from '../controllers/chatController.js';
-import { optionalAuth } from '../middlewares/authMiddleware.js';
+import { requireAuth } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validate.js';
 import {
   createConversationSchema,
@@ -16,13 +16,13 @@ import {
 } from '../schemas/chatSchema.js';
 
 export const conversationRouter = Router();
-conversationRouter.get('/', getConversations);
-conversationRouter.post('/', optionalAuth, validate(createConversationSchema), createConversation);
-conversationRouter.patch('/:id', optionalAuth, validate(updateConversationSchema), updateConversation);
-conversationRouter.put('/:id', optionalAuth, validate(updateConversationSchema), updateConversation);
+conversationRouter.get('/', requireAuth, getConversations);
+conversationRouter.post('/', requireAuth, validate(createConversationSchema), createConversation);
+conversationRouter.patch('/:id', requireAuth, validate(updateConversationSchema), updateConversation);
+conversationRouter.put('/:id', requireAuth, validate(updateConversationSchema), updateConversation);
 
 export const messageRouter = Router();
-messageRouter.get('/', getMessages);
-messageRouter.post('/', optionalAuth, validate(createMessageSchema), createMessage);
-messageRouter.patch('/:id', optionalAuth, updateMessage);
-messageRouter.put('/:id', optionalAuth, updateMessage);
+messageRouter.get('/', requireAuth, getMessages);
+messageRouter.post('/', requireAuth, validate(createMessageSchema), createMessage);
+messageRouter.patch('/:id', requireAuth, updateMessage);
+messageRouter.put('/:id', requireAuth, updateMessage);

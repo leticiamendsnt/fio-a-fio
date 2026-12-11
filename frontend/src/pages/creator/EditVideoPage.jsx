@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,6 +26,8 @@ export const EditVideoPage = () => {
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -67,6 +69,8 @@ export const EditVideoPage = () => {
       }, 800);
     },
     onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setError(err.message || 'Erro ao atualizar aula.');
     },
   });
@@ -85,10 +89,26 @@ export const EditVideoPage = () => {
     },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setMessage('');
     setError('');
-    updateLessonMutation.mutate(data);
+    try {
+      await updateLessonMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || updateLessonMutation.isPending) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   const handleDelete = () => {
@@ -125,7 +145,7 @@ export const EditVideoPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="Título do Curso"
               error={errors.title?.message}
@@ -160,10 +180,10 @@ export const EditVideoPage = () => {
                 variant="primary"
                 fullWidth
                 size="lg"
-                disabled={updateLessonMutation.isPending}
+                disabled={isSubmitting || updateLessonMutation.isPending}
               >
                 <Save size={18} />
-                {updateLessonMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
+                {isSubmitting || updateLessonMutation.isPending ? 'Salvando...' : 'Salvar Alterações'}
               </Button>
 
               <Button

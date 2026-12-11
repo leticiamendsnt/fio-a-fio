@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getVideoLessons, getPurchases, createLessonReview } from '../../services/api';
@@ -19,13 +19,15 @@ export const RateVideoPage = () => {
   const lesson = lessons.find((v) => v.id === id) || lessons[0];
 
   const hasPurchased = currentUser?.id && purchases.some(
-    (p) => (p.userId === currentUser.id || p.userId === 'usr-1') && p.lessonId === lesson?.id && p.status === 'Concluído'
+    (p) => p.userId === currentUser.id && p.lessonId === lesson?.id && p.status === 'Concluído'
   );
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const reviewMutation = useMutation({
     mutationFn: async (reviewPayload) => {
@@ -41,14 +43,17 @@ export const RateVideoPage = () => {
       }, 1200);
     },
     onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setError(err.message || 'Não foi possível salvar sua avaliação. Tente novamente.');
     }
   });
 
   if (!lesson) return <p role="status">Carregando aula…</p>;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting || reviewMutation.isPending) return;
     setError('');
     setMessage('');
     if (!comment.trim()) {
@@ -56,13 +61,17 @@ export const RateVideoPage = () => {
       return;
     }
 
-    reviewMutation.mutate({
-      rating,
-      comment: comment.trim(),
-      userId: currentUser?.id || 'usr-1',
-      userName: currentUser?.name || 'Aluna Fio a Fio',
-      userAvatar: currentUser?.avatar
-    });
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    try {
+      await reviewMutation.mutateAsync({
+        rating,
+        comment: comment.trim(),
+      });
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -153,9 +162,9 @@ export const RateVideoPage = () => {
                   variant="primary"
                   fullWidth
                   size="lg"
-                  disabled={reviewMutation.isPending}
+                  disabled={isSubmitting || reviewMutation.isPending}
                 >
-                  {reviewMutation.isPending ? 'Gravando no banco...' : 'Enviar Avaliação'}
+                  {isSubmitting || reviewMutation.isPending ? 'Gravando no banco...' : 'Enviar Avaliação'}
                 </Button>
               </form>
             </>

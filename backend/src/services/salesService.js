@@ -16,7 +16,13 @@ export const salesService = {
       throw error;
     }
 
-    const effectiveUserId = userId || 'usr-1';
+    if (!userId) {
+      const error = new Error('Usuário comprador não autenticado.');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const effectiveUserId = userId;
 
     // Bloqueia compra da própria aula pela criadora (EAP 1.5.5)
     if (lesson.creatorId && lesson.creatorId === effectiveUserId) {
@@ -40,13 +46,13 @@ export const salesService = {
     const buyer = await findByIdOrCustomId(User, effectiveUserId);
     const buyerName = buyer ? buyer.name : 'Aluno Fio a Fio';
 
-    const finalAmount = Number(amount || lesson.price);
+    const finalAmount = Number(lesson.price);
     const split = calculateRevenueSplit(finalAmount);
 
     const purchaseId = generateId('pur');
     const newPurchase = new Purchase({
       id: purchaseId,
-      userId: userId || 'usr-1',
+      userId: effectiveUserId,
       lessonId: lesson.id,
       date: new Date().toLocaleDateString('pt-BR'),
       status: 'Concluído',
@@ -64,7 +70,7 @@ export const salesService = {
       purchaseId: purchaseId,
       lessonId: lesson.id,
       creatorId: lesson.creatorId,
-      buyerId: userId || 'usr-1',
+      buyerId: effectiveUserId,
       courseTitle: lesson.title,
       buyerName: buyerName,
       date: new Date().toLocaleDateString('pt-BR'),

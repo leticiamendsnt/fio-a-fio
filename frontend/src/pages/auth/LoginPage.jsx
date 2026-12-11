@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,6 +24,8 @@ export const LoginPage = () => {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -55,15 +57,33 @@ export const LoginPage = () => {
       setTimeout(() => navigate(destination), 600);
     },
     onError: (loginError) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setMessage('');
       setError(loginError.message || 'Não foi possível acessar a conta.');
     },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setError('');
     setMessage('');
-    loginMutation.mutate(data);
+    try {
+      await loginMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || loginMutation.isPending) return;
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   return (
@@ -91,7 +111,7 @@ export const LoginPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="E-mail"
               type="email"
@@ -115,11 +135,11 @@ export const LoginPage = () => {
               variant="primary"
               fullWidth
               size="lg"
-              disabled={loginMutation.isPending}
+              disabled={isSubmitting || loginMutation.isPending}
               className="bg-[#B94F70] text-white"
             >
               <LogIn size={18} />
-              {loginMutation.isPending ? 'Verificando...' : 'Entrar'}
+              {isSubmitting || loginMutation.isPending ? 'Verificando...' : 'Entrar'}
             </Button>
           </form>
 

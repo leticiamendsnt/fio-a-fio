@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { createRecord, getConversations, getUsers, updateRecord } from '../services/api';
+import { createRecord, getConversations, updateRecord } from '../services/api';
 import { useApiData } from '../hooks/useApiData';
 import { useRole } from './RoleContext';
 
 const ChatContext = createContext();
 
-const getWsUrl = () => {
-  if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL;
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-  return apiUrl.replace(/^http/, 'ws') + '/ws';
+const getWsUrl = (token) => {
+  const baseUrl = import.meta.env.VITE_WS_URL
+    ? import.meta.env.VITE_WS_URL
+    : (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/^http/, 'ws') + '/ws';
+  const separator = baseUrl.includes('?') ? '&' : '?';
+  return `${baseUrl}${separator}token=${encodeURIComponent(token)}`;
 };
 
 export const ChatProvider = ({ children }) => {
@@ -18,7 +20,7 @@ export const ChatProvider = ({ children }) => {
   const queryClient = useQueryClient();
   const { data: conversations = [], isFetched: conversationsLoaded } = useApiData(
     'conversations',
-    () => getConversations(currentUserId),
+    getConversations,
     { enabled: Boolean(currentUserId) }
   );
   const [activeConversationId, setActiveConversationId] = useState(null);
@@ -41,13 +43,19 @@ export const ChatProvider = ({ children }) => {
     }
   }, [currentUserId, queryClient]);
 
-  // Conexão WebSocket para mensagens em tempo real
+  // Conexão WebSocket autenticada para mensagens em tempo real
   useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('fioafio_token') : null;
+    if (!currentUserId || !token) {
+      setIsWsConnected(false);
+      return;
+    }
+
     let isMounted = true;
 
     const connectWebSocket = () => {
       try {
-        const wsUrl = getWsUrl();
+        const wsUrl = getWsUrl(token);
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
@@ -63,7 +71,6 @@ export const ChatProvider = ({ children }) => {
             if (data.type === 'new_message' && data.message) {
               const incoming = data.message;
 
-              // Atualiza o cache do React Query em tempo real instantaneamente
               queryClient.setQueryData(['conversations'], (old = []) => {
                 return old.map((conv) => {
                   if (conv.id === incoming.conversationId) {
@@ -91,7 +98,6 @@ export const ChatProvider = ({ children }) => {
         ws.onclose = () => {
           if (!isMounted) return;
           setIsWsConnected(false);
-          // Reconecta automaticamente após 3 segundos
           reconnectTimerRef.current = setTimeout(connectWebSocket, 3000);
         };
 
@@ -114,10 +120,10 @@ export const ChatProvider = ({ children }) => {
         wsRef.current.close();
       }
     };
-  }, [activeConversationId, queryClient]);
+  }, [currentUserId, activeConversationId, queryClient]);
 
-  const sendMessage = async (conversationId, text, senderId) => {
-    if (!text.trim()) return;
+  const sendMessage = async (conversationId, text) => {
+    if (!text.trim() || !currentUserId) return;
     const cleanText = text.trim();
     const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const localId = 'msg-' + Math.random().toString(36).substring(2, 9);
@@ -125,13 +131,13 @@ export const ChatProvider = ({ children }) => {
     const messagePayload = {
       id: localId,
       conversationId,
-      senderId,
+      senderId: currentUserId,
       text: cleanText,
       timestamp,
       read: true,
     };
 
-    // 1. Atualização otimista imediata na interface
+    // Atualização otimista imediata na interface
     queryClient.setQueryData(['conversations'], (old = []) => {
       return old.map((conv) => {
         if (conv.id === conversationId) {
@@ -145,25 +151,10 @@ export const ChatProvider = ({ children }) => {
       });
     });
 
-    // 2. Emissão via WebSocket caso conectado
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      try {
-        wsRef.current.send(
-          JSON.stringify({
-            type: 'send_message',
-            message: messagePayload,
-          })
-        );
-      } catch (err) {
-        console.warn('[WebSocket] Falha no envio via socket:', err);
-      }
-    }
-
-    // 3. Persistência permanente no banco de dados via REST
+    // Persistência permanente no banco de dados via REST autenticado (que também notifica via WebSocket)
     try {
       await createRecord('messages', {
         conversationId,
-        senderId,
         text: cleanText,
         timestamp,
         read: true,
@@ -199,8 +190,6 @@ export const ChatProvider = ({ children }) => {
       return existing.id;
     }
 
-    const users = await getUsers();
-    const senderUser = users.find(user => user.id === senderId) || currentUser;
     const conversation = await createRecord('conversations', {
       participantIds: [senderId, targetUser.id],
       unreadCount: 0,
@@ -210,7 +199,6 @@ export const ChatProvider = ({ children }) => {
     if (options.initialMessage) {
       initialMsgObj = await createRecord('messages', {
         conversationId: conversation.id,
-        senderId,
         text: options.initialMessage,
         timestamp: 'Agora',
         read: true,
@@ -219,7 +207,7 @@ export const ChatProvider = ({ children }) => {
 
     const enrichedConversation = {
       ...conversation,
-      participants: [senderUser, targetUser].filter(Boolean),
+      participants: [currentUser, targetUser].filter(Boolean),
       messages: initialMsgObj ? [initialMsgObj] : [],
       lastMessage: initialMsgObj
         ? {

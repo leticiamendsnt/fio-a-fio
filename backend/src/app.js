@@ -13,7 +13,7 @@ export const createApp = () => {
     origin: env.CORS_ORIGIN === '*' ? true : env.CORS_ORIGIN,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id']
+    allowedHeaders: ['Content-Type', 'Authorization']
   }));
 
   app.use(express.json({ limit: '15mb' }));
@@ -45,6 +45,7 @@ export const createApp = () => {
         '/adminDashboard',
         '/auth/login',
         '/auth/register',
+        '/auth/refresh',
         '/auth/me'
       ]
     });

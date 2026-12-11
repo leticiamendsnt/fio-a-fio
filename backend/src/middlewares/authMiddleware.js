@@ -1,81 +1,73 @@
 import { verifyToken } from '../utils/jwt.js';
 import { User } from '../models/User.js';
 import { findByIdOrCustomId } from '../utils/helpers.js';
-import { env } from '../config/env.js';
+
+const extractBearerToken = (req) => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.split(' ')[1];
+  }
+  return null;
+};
 
 /**
- * Middleware para exigir autenticação via JWT ou header de desenvolvimento x-user-id.
+ * Middleware para exigir autenticação exclusivamente via token JWT válido.
  */
 export const requireAuth = async (req, res, next) => {
   try {
-    let token = null;
-    const authHeader = req.headers.authorization;
+    const token = extractBearerToken(req);
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({
+        error: 'Não autorizado',
+        message: 'Token de autenticação ausente ou inválido.'
+      });
     }
 
-    if (token) {
-      const decoded = verifyToken(token);
-      if (decoded && decoded.id) {
-        const user = await findByIdOrCustomId(User, decoded.id);
-        if (user) {
-          req.user = user;
-          return next();
-        }
-      }
+    const decoded = verifyToken(token);
+    if (!decoded || !decoded.id) {
+      return res.status(401).json({
+        error: 'Não autorizado',
+        message: 'Token de autenticação inválido ou expirado.'
+      });
     }
 
-    // Suporte a x-user-id exclusivamente em ambiente de desenvolvimento ou testes
-    const isDevOrTest = ['development', 'test'].includes(env.NODE_ENV || 'development');
-    const customUserId = req.headers['x-user-id'];
-    if (isDevOrTest && customUserId) {
-      const user = await findByIdOrCustomId(User, customUserId);
-      if (user) {
-        req.user = user;
-        return next();
-      }
+    const user = await findByIdOrCustomId(User, decoded.id);
+    if (!user) {
+      return res.status(401).json({
+        error: 'Não autorizado',
+        message: 'Usuário associado ao token não encontrado.'
+      });
     }
 
-    return res.status(401).json({
-      error: 'Não autorizado',
-      message: 'Token de autenticação ausente ou inválido.'
-    });
+    if (user.isSuspended) {
+      return res.status(403).json({
+        error: 'Conta suspensa',
+        message: 'Esta conta está suspensa. Entre em contato com a equipe Fio a Fio.'
+      });
+    }
+
+    req.user = user;
+    return next();
   } catch (error) {
     return next(error);
   }
 };
 
 /**
- * Middleware para anexar o usuário autenticado caso exista, sem bloquear visitantes.
+ * Middleware para anexar o usuário autenticado via JWT caso exista, sem bloquear visitantes.
  */
 export const optionalAuth = async (req, res, next) => {
   try {
-    let token = null;
-    const authHeader = req.headers.authorization;
-
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1];
-    }
+    const token = extractBearerToken(req);
 
     if (token) {
       const decoded = verifyToken(token);
       if (decoded && decoded.id) {
         const user = await findByIdOrCustomId(User, decoded.id);
-        if (user) {
+        if (user && !user.isSuspended) {
           req.user = user;
-          return next();
         }
-      }
-    }
-
-    // Em dev/test, permite também ler perfil associado via x-user-id se presente
-    const isDevOrTest = ['development', 'test'].includes(env.NODE_ENV || 'development');
-    const customUserId = req.headers['x-user-id'];
-    if (isDevOrTest && customUserId) {
-      const user = await findByIdOrCustomId(User, customUserId);
-      if (user) {
-        req.user = user;
       }
     }
 

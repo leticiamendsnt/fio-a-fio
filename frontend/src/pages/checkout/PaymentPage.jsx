@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getVideoLessons } from '../../services/api';
 import { useApiData } from '../../hooks/useApiData';
@@ -20,6 +20,8 @@ export const PaymentPage = () => {
   const [paymentMethod, setPaymentMethod] = useState('pix');
   const [errorMessage, setErrorMessage] = useState('');
   const [simulateDecline, setSimulateDecline] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const purchaseMutation = useMutation({
     mutationFn: async (purchaseData) => {
@@ -32,16 +34,19 @@ export const PaymentPage = () => {
       }, 1000);
     },
     onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setErrorMessage(err.message || 'Não foi possível concluir a compra. Tente novamente.');
     },
   });
 
-  const isProcessing = purchaseMutation.isPending;
+  const isProcessing = isSubmitting || purchaseMutation.isPending;
 
   if (!lesson) return <p role="status">Carregando aula…</p>;
 
-  const handlePay = (e) => {
+  const handlePay = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isProcessing) return;
     setErrorMessage('');
 
     // Simulação de recusa de pagamento solicitada pelo Dicionário da EAP (1.3.6 / 1.5.6)
@@ -50,15 +55,21 @@ export const PaymentPage = () => {
       return;
     }
 
-    purchaseMutation.mutate({
-      userId: currentUser.id,
-      lessonId: lesson.id,
-      lessonProgressPercent: 0,
-      date: new Date().toLocaleDateString('pt-BR'),
-      status: 'Concluído',
-      amount: lesson.price,
-      paymentMethod: paymentMethod === 'pix' ? 'PIX' : 'Cartão de Crédito',
-    });
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    try {
+      await purchaseMutation.mutateAsync({
+        lessonId: lesson.id,
+        lessonProgressPercent: 0,
+        date: new Date().toLocaleDateString('pt-BR'),
+        status: 'Concluído',
+        amount: lesson.price,
+        paymentMethod: paymentMethod === 'pix' ? 'PIX' : 'Cartão de Crédito',
+      });
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   return (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -22,6 +22,8 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
   const [imageName, setImageName] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const {
     register,
@@ -42,6 +44,8 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
       if (e.key === 'Escape') onClose();
     };
     if (isOpen) {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
@@ -50,6 +54,8 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
         window.removeEventListener('keydown', handleKeyDown);
       };
     }
+    submitLockRef.current = false;
+    setIsSubmitting(false);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -58,15 +64,11 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
   const createPostMutation = useMutation({
     mutationFn: async (formData) => {
       return await createRecord('posts', {
-        authorId: currentUser.id,
         moderationStatus: 'approved',
         title: formData.title.trim(),
         content: formData.content.trim(),
         ...(image ? { image, imageName } : {}),
         category: formData.category,
-        likesCount: 0,
-        isLiked: false,
-        commentsCount: 0,
         timeAgo: 'Agora mesmo',
         createdAt: new Date().toISOString(),
       });
@@ -81,11 +83,15 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
         setImageName('');
         setMessage('');
         setError('');
+        submitLockRef.current = false;
+        setIsSubmitting(false);
         onClose();
       }, 700);
     },
-    onError: () => {
-      setError('Não foi possível salvar a publicação. Verifique se o JSON Server está rodando.');
+    onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      setError(err?.message || 'Não foi possível salvar a publicação. Verifique se o servidor está rodando.');
     },
   });
 
@@ -137,13 +143,33 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
     reader.readAsDataURL(blob);
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     if (currentRole === 'guest' || !currentUser?.id) {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       setError('Você precisa estar conectada para criar uma publicação.');
       return;
     }
     setError('');
-    createPostMutation.mutate(data);
+    try {
+      await createPostMutation.mutateAsync(data);
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (submitLockRef.current || isSubmitting || createPostMutation.isPending) {
+      return;
+    }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    handleSubmit(onSubmit, () => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    })(e);
   };
 
   return (
@@ -192,7 +218,7 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
             <Input
               label="Título da Publicação"
               placeholder="Ex: Dúvida sobre quantidade de pontos para manta"
@@ -260,11 +286,11 @@ export const CreatePostModal = ({ isOpen, onClose, onPostCreated }) => {
                 variant="primary"
                 fullWidth
                 size="lg"
-                disabled={createPostMutation.isPending}
+                disabled={isSubmitting || createPostMutation.isPending}
                 className="rounded-2xl font-black bg-[#B94F70] hover:bg-[#963B58] text-white shadow-md"
               >
                 <MessageSquare size={16} />
-                <span>{createPostMutation.isPending ? 'Publicando...' : 'Publicar no Feed'}</span>
+                <span>{isSubmitting || createPostMutation.isPending ? 'Publicando...' : 'Publicar no Feed'}</span>
               </Button>
             </div>
           </form>

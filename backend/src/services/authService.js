@@ -1,11 +1,25 @@
 import { User } from '../models/User.js';
-import { generateId } from '../utils/helpers.js';
-import { generateToken } from '../utils/jwt.js';
+import { generateId, findByIdOrCustomId } from '../utils/helpers.js';
+import { generateToken, generateRefreshToken, verifyToken, verifyRefreshToken } from '../utils/jwt.js';
+
+const buildAuthPayload = (user) => ({
+  id: user.id,
+  email: user.email,
+  role: user.role
+});
 
 export const authService = {
   async register({ name, username, email, password, role, isCreator, avatar, bio, location }) {
     if (!email || !password || !name) {
-      throw new Error('Nome, e-mail e senha são obrigatórios.');
+      const error = new Error('Nome, e-mail e senha são obrigatórios.');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (role && !['user', 'creator'].includes(role)) {
+      const error = new Error('Não é permitido realizar cadastro com este perfil.');
+      error.statusCode = 403;
+      throw error;
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -22,7 +36,7 @@ export const authService = {
       throw error;
     }
 
-    const assignedRole = role || (isCreator ? 'creator' : 'user');
+    const assignedRole = role === 'creator' || isCreator ? 'creator' : 'user';
     const customId = generateId('usr');
 
     const newUser = new User({
@@ -40,15 +54,14 @@ export const authService = {
 
     await newUser.save();
 
-    const token = generateToken({
-      id: newUser.id,
-      email: newUser.email,
-      role: newUser.role
-    });
+    const payload = buildAuthPayload(newUser);
+    const token = generateToken(payload);
+    const refreshToken = generateRefreshToken(payload);
 
     return {
       user: newUser.toJSON(),
-      token
+      token,
+      refreshToken
     };
   },
 
@@ -83,15 +96,53 @@ export const authService = {
       throw error;
     }
 
-    const token = generateToken({
-      id: user.id,
-      email: user.email,
-      role: user.role
-    });
+    const payload = buildAuthPayload(user);
+    const token = generateToken(payload);
+    const refreshToken = generateRefreshToken(payload);
 
     return {
       user: user.toJSON(),
-      token
+      token,
+      refreshToken
+    };
+  },
+
+  async refresh({ refreshToken: bodyRefreshToken, bearerToken }) {
+    let decoded = null;
+
+    if (bodyRefreshToken) {
+      decoded = verifyRefreshToken(bodyRefreshToken);
+    } else if (bearerToken) {
+      decoded = verifyRefreshToken(bearerToken) || verifyToken(bearerToken);
+    }
+
+    if (!decoded || !decoded.id) {
+      const error = new Error('Token de renovação ausente, inválido ou expirado.');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const user = await findByIdOrCustomId(User, decoded.id);
+    if (!user) {
+      const error = new Error('Usuário associado ao token não encontrado.');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (user.isSuspended) {
+      const error = new Error('Esta conta está suspensa. Entre em contato com a equipe Fio a Fio.');
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const payload = buildAuthPayload(user);
+    const token = generateToken(payload);
+    const refreshToken = generateRefreshToken(payload);
+
+    return {
+      user: user.toJSON(),
+      token,
+      refreshToken
     };
   }
 };

@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 const router = Router();
 
 router.get('/', requireAuth, requireRole('creator', 'admin'), getSales);
-router.post('/', requireAuth, requireRole('user', 'creator', 'admin'), createSale);
+router.post('/', requireAuth, requireRole('admin'), createSale);
 router.get('/summary', requireAuth, requireRole('creator', 'admin'), getSalesSummary);
 router.get('/report', requireAuth, requireRole('creator', 'admin'), getSalesReport);
 

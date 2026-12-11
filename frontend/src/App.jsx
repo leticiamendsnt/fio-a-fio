@@ -65,9 +65,23 @@ export function App() {
               {/* Community */}
               <Route path="feed" element={<FeedPage />} />
               <Route path="publicacao/:id" element={<PostDetailPage />} />
-              <Route path="publicacao/criar" element={<CreatePostPage />} />
+              <Route
+                path="publicacao/criar"
+                element={
+                  <ProtectedRoute>
+                    <CreatePostPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="stories" element={<StoriesPage />} />
-              <Route path="stories/criar" element={<CreateStoryPage />} />
+              <Route
+                path="stories/criar"
+                element={
+                  <ProtectedRoute>
+                    <CreateStoryPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="perfil"
                 element={
@@ -101,11 +115,11 @@ export function App() {
               <Route path="videoaulas/:id" element={<VideoDetailPage />} />
 
               {/* Checkout */}
-              <Route path="compra/:id" element={<CheckoutPage />} />
-              <Route path="pagamento/:id" element={<PaymentPage />} />
+              <Route path="compra/:id" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
+              <Route path="pagamento/:id" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
               <Route
                 path="confirmacao-compra/:id"
-                element={<OrderConfirmationPage />}
+                element={<ProtectedRoute><OrderConfirmationPage /></ProtectedRoute>}
               />
 
               {/* Student */}

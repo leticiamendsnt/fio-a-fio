@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRole } from '../../context/RoleContext';
@@ -16,6 +16,8 @@ export const CreateStoryPage = () => {
   const [mediaUrl, setMediaUrl] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const createStoryMutation = useMutation({
     mutationFn: async (storyData) => {
@@ -28,26 +30,39 @@ export const CreateStoryPage = () => {
         navigate('/feed');
       }, 800);
     },
-    onError: () => {
-      setError('Não foi possível publicar o story.');
+    onError: (err) => {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      setError(err?.message || 'Não foi possível publicar o story.');
     },
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting || createStoryMutation.isPending) return;
     if (!currentUser?.id) {
       setError('Você precisa estar conectada para criar um story.');
       return;
     }
+    if (!mediaUrl.trim()) {
+      setError('A URL da imagem do story é obrigatória.');
+      return;
+    }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
     setError('');
-    createStoryMutation.mutate({
-      authorId: currentUser.id,
-      mediaUrl,
-      caption,
-      createdAt: 'Agora',
-      hasStory: true,
-      hasUnseen: true,
-    });
+    try {
+      await createStoryMutation.mutateAsync({
+        mediaUrl: mediaUrl.trim(),
+        caption: caption.trim(),
+        createdAt: 'Agora',
+        hasStory: true,
+        hasUnseen: true,
+      });
+    } catch {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -105,9 +120,9 @@ export const CreateStoryPage = () => {
               variant="primary"
               fullWidth
               size="lg"
-              disabled={createStoryMutation.isPending}
+              disabled={isSubmitting || createStoryMutation.isPending}
             >
-              {createStoryMutation.isPending ? 'Publicando...' : 'Publicar Story'}
+              {isSubmitting || createStoryMutation.isPending ? 'Publicando...' : 'Publicar Story'}
             </Button>
           </form>
         </CardBody>
