@@ -4,11 +4,13 @@ Repositório leticiamendsnt/fio-a-fio, branch `develop`, commit `c9cf1bdd`.
 
 A nota do produto é a do grupo. Quem não tem commit em código da aplicação de 07/10 até 08/12 às 18:30 recebe 60% dessa nota.
 
+O Kauã fica com 0. Ele não tem nenhum commit no repositório, e em 11/12 o grupo informou que ele não participou do projeto, nem na AV1 nem na AV2. Os 60% valem para quem participou do trabalho sem commitar código no período, o que não é o caso dele.
+
 | Aluno | Nota | Observação |
 | --- | ---: | --- |
 | Maria Clara Mousinho de Salles | 64 |  |
 | Letícia Mendonça dos Santos | 64 |  |
-| Kauã Di Franco de Andrade Monteiro | 38 | Sem commit no repositório no período |
+| Kauã Di Franco de Andrade Monteiro | 0 | Sem nenhuma contribuição no projeto |
 
 ## Nota do produto: 64/100
 
