@@ -7,3 +7,4 @@ export * from './storySchema.js';
 export * from './purchaseSchema.js';
 export * from './materialSchema.js';
 export * from './chatSchema.js';
+export * from './questionSchema.js';
