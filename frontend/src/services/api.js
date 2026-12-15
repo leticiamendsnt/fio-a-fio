@@ -243,4 +243,19 @@ export const createLessonReview = (lessonId, reviewData) =>
 export const getLessonReviews = (lessonId) =>
   request(`/videoLessons/${lessonId}/reviews`);
 
+export const getLessonQuestions = (lessonId) =>
+  request(`/videoLessons/${lessonId}/questions`);
+
+export const createLessonQuestion = (lessonId, data) =>
+  request(`/videoLessons/${lessonId}/questions`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+export const answerQuestion = (questionId, data) =>
+  request(`/questions/${questionId}/answer`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+
 export const getAdminDashboard = () => get('adminDashboard');

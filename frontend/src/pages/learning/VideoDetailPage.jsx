@@ -8,11 +8,12 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { StarRating } from '../../components/ui/StarRating';
+import { LessonQuestions } from '../../components/learning/LessonQuestions';
 import { ArrowLeft, Clock, ShoppingCart, CheckCircle, PlayCircle, Award, Edit, Star } from 'lucide-react';
 
 export const VideoDetailPage = () => {
   const { id } = useParams();
-  const { currentUser, currentRole } = useRole();
+  const { currentUser, currentRole, isLoggedIn } = useRole();
   const { data: lessons = [] } = useApiData('videoLessons', getVideoLessons);
   const lesson = lessons.find((v) => v.id === id) || lessons[0];
   const { data: reviews = [] } = useApiData(['lessonReviews', lesson?.id], () => getLessonReviews(lesson?.id));
@@ -145,6 +146,9 @@ export const VideoDetailPage = () => {
                   </div>
                 )}
               </div>
+
+              {/* Dúvidas da videoaula */}
+              <LessonQuestions lessonId={lesson.id} isOwner={isOwner} isLoggedIn={isLoggedIn} />
             </CardBody>
           </Card>
         </div>
