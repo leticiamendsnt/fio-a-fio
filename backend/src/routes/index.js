@@ -5,6 +5,7 @@ import postRoutes from './postRoutes.js';
 import commentRoutes from './commentRoutes.js';
 import storyRoutes from './storyRoutes.js';
 import videoLessonRoutes from './videoLessonRoutes.js';
+import questionRoutes from './questionRoutes.js';
 import materialRoutes from './materialRoutes.js';
 import purchaseRoutes from './purchaseRoutes.js';
 import saleRoutes from './saleRoutes.js';
@@ -35,6 +36,9 @@ export const setupRoutes = (app) => {
   app.use('/videoLessons', videoLessonRoutes);
   app.use('/api/videoLessons', videoLessonRoutes);
   app.use('/api/videos', videoLessonRoutes);
+
+  app.use('/questions', questionRoutes);
+  app.use('/api/questions', questionRoutes);
 
   app.use('/materials', materialRoutes);
   app.use('/api/materials', materialRoutes);
