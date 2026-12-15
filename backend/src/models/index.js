@@ -9,3 +9,4 @@ export { Sale } from './Sale.js';
 export { Conversation } from './Conversation.js';
 export { Message } from './Message.js';
 export { AdminDashboard } from './AdminDashboard.js';
+export { Question } from './Question.js';
