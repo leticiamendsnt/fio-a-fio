@@ -39,7 +39,8 @@ export const createLessonQuestion = async (req, res, next) => {
   }
 };
 
-// PATCH /api/questions/:id/answer — só o criador da vídeo-aula da dúvida
+// PATCH /api/questions/:id/answer — só o criador da vídeo-aula da dúvida.
+// Serve tanto para responder quanto para editar uma resposta já existente.
 export const answerQuestion = async (req, res, next) => {
   try {
     const question = await findByIdOrCustomId(Question, req.params.id);
